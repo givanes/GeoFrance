@@ -1,0 +1,228 @@
+<!doctype html> <!-- Déclare le document comme HTML5. -->
+<html lang="fr"> <!-- Indique que l'interface est en français. -->
+<head> <!-- Ouvre l'en-tête du document. -->
+<meta charset="utf-8"> <!-- Utilise l'encodage UTF-8 pour les accents français. -->
+<meta name="viewport" content="width=device-width,initial-scale=1"> <!-- Rend l'interface adaptée aux mobiles. -->
+<title>GeoFrance — Localisez la ville</title> <!-- Définit le titre affiché dans l'onglet du navigateur. -->
+<style> /* Ouvre la feuille de style de l'application. */
+:root{--bg:#f5f7fb;--card:#fff;--ink:#172033;--muted:#667085;--line:#dfe4ec;--accent:#315efb;--accent2:#eef2ff;--good:#15803d;--bad:#dc2626;--shadow:0 12px 35px rgba(20,30,55,.09)} /* Définit les couleurs et constantes visuelles globales. */
+*{box-sizing:border-box} /* Fait inclure les bordures et espacements dans les dimensions des éléments. */
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)} /* Définit la police, le fond et la couleur générale. */
+.wrap{max-width:1180px;margin:auto;padding:28px 18px 40px} /* Centre le contenu et limite sa largeur. */
+.top{display:flex;justify-content:space-between;gap:18px;align-items:flex-end;margin-bottom:18px} /* Organise le titre et le badge sur une ligne. */
+h1{font-size:clamp(26px,4vw,42px);margin:0 0 5px;letter-spacing:-.03em} /* Met en forme le titre principal. */
+.sub{color:var(--muted);margin:0} /* Met en forme le sous-titre. */
+.badge{background:#fff;border:1px solid var(--line);padding:10px 13px;border-radius:12px;color:var(--muted);font-size:13px} /* Met en forme le compteur de villes. */
+.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(290px,.65fr);gap:18px} /* Crée les deux colonnes principales. */
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden} /* Donne l'apparence de cartes aux panneaux. */
+.gameHead{padding:20px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:15px} /* Organise le nom de la ville et le bouton. */
+.target{font-size:clamp(25px,4vw,38px);font-weight:800} /* Agrandit le nom de la ville à deviner. */
+.hint{color:var(--muted);font-size:14px;margin-top:3px} /* Met en forme l'instruction de jeu. */
+button{border:0;border-radius:11px;padding:11px 15px;font-weight:700;cursor:pointer;background:var(--accent);color:white} /* Définit le style des boutons principaux. */
+button:hover{filter:brightness(.96)} /* Assombrit légèrement les boutons au survol. */
+button.secondary{background:#fff;color:var(--ink);border:1px solid var(--line)} /* Définit le style du bouton secondaire. */
+.mapWrap{padding:12px;background:#eef2f7;position:relative} /* Entoure la carte avec un fond contrasté. */
+.country-fill{fill:#f8fafc;stroke:#667085;stroke-width:1.8} /* Définit le remplissage et le contour du territoire métropolitain. */
+.dept-line{fill:none;stroke:#94a3b8;stroke-width:.65;opacity:.72} /* Définit les limites des départements. */
+.coast-line{fill:none;stroke:#475569;stroke-width:2.2} /* Définit le style du contour côtier si nécessaire. */
+#map{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair;background:#dfeaf6;border-radius:12px} /* Rend la carte responsive et cliquable. */
+.legend{position:absolute;left:24px;bottom:22px;background:rgba(255,255,255,.94);padding:8px 10px;border-radius:10px;font-size:12px;color:var(--muted);box-shadow:0 3px 12px rgba(0,0,0,.08)} /* Positionne la légende sur la carte. */
+.side{padding:18px} /* Ajoute un espacement au panneau latéral. */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:16px} /* Organise les trois statistiques. */
+.stat{border:1px solid var(--line);border-radius:12px;padding:11px} /* Dessine chaque bloc statistique. */
+.stat b{display:block;font-size:21px} /* Agrandit la valeur de chaque statistique. */
+.stat span{font-size:11px;color:var(--muted)} /* Met en forme le libellé de chaque statistique. */
+.result{border-radius:14px;padding:16px;background:var(--accent2);margin-bottom:16px} /* Met en forme le résultat d'une manche. */
+.result.hidden{display:none} /* Masque le résultat tant qu'aucune manche n'est terminée. */
+.score{font-size:42px;font-weight:900;line-height:1} /* Affiche le score en grand. */
+.distance{font-size:18px;font-weight:700;margin-top:5px} /* Affiche la distance calculée. */
+.formula{font-size:12px;color:var(--muted);margin-top:8px} /* Explique le barème utilisé. */
+.history{max-height:370px;overflow:auto;border-top:1px solid var(--line)} /* Rend le journal de bord défilable. */
+.row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:11px 2px;border-bottom:1px solid #edf0f4;font-size:13px} /* Organise chaque entrée de l'historique. */
+.row small{color:var(--muted)} /* Atténue les informations secondaires du journal. */
+.pill{font-weight:800} /* Met en valeur le score de chaque manche. */
+.empty{color:var(--muted);font-size:13px;padding:12px 0} /* Affiche le message quand le journal est vide. */
+footer{margin-top:16px;color:var(--muted);font-size:12px;line-height:1.5} /* Met en forme le texte informatif du bas. */
+.marker{fill:#315efb;stroke:#fff;stroke-width:3} /* Définit le marqueur du clic du joueur. */
+.answer{fill:#ef4444;stroke:#fff;stroke-width:3} /* Définit le marqueur de la position réelle. */
+.line{stroke:#ef4444;stroke-width:2.5;stroke-dasharray:7 6;opacity:.8} /* Définit la ligne reliant le clic et la ville. */
+.status{font-size:12px;color:var(--muted);margin-top:8px} /* Met en forme les informations techniques. */
+@media(max-width:850px){.grid{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}.gameHead{align-items:flex-start;flex-direction:column}.gameHead button{width:100%}} /* Adapte l'interface aux petits écrans. */
+</style> <!-- Ferme la feuille de style. -->
+</head> <!-- Ferme l'en-tête du document. -->
+<body> <!-- Ouvre le contenu visible de la page. -->
+<div class="wrap"> <!-- Contient toute l'application. -->
+<div class="top"> <!-- Contient le titre et l'état des données. -->
+<div><h1>GeoFrance</h1></div> <!-- Affiche le titre et l'instruction générale. -->
+<div class="badge" id="dataStatus">Chargement des villes métropolitaines…</div> <!-- Affiche le nombre de villes disponibles. -->
+</div> <!-- Ferme l'en-tête visuel. -->
+<div class="grid"> <!-- Ouvre la grille contenant le jeu et les statistiques. -->
+<section class="card"> <!-- Ouvre le panneau principal du jeu. -->
+<div class="gameHead"> <!-- Contient la ville cible et le bouton de nouvelle manche. -->
+<div><div class="target" id="target">—</div><div class="hint">Cliquez sur la carte à l’endroit où vous pensez qu’elle se trouve.</div></div> <!-- Affiche la ville cible et l'instruction. -->
+<button id="newBtn">Nouvelle manche</button> <!-- Permet de lancer une nouvelle manche. -->
+</div> <!-- Ferme l'en-tête du jeu. -->
+<div class="mapWrap"> <!-- Contient la carte interactive. -->
+<svg id="map" viewBox="0 0 900 620" aria-label="Carte précise de la France métropolitaine" xmlns="http://www.w3.org/2000/svg"> <!-- Définit la surface SVG interactive. -->
+<defs><filter id="shadow"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".15"/></filter></defs> <!-- Définit une ombre légère pour le territoire. -->
+<rect width="900" height="620" fill="#dbe8f5"/> <!-- Dessine le fond bleu de la carte. -->
+<g id="countryLayer"></g> <!-- Reçoit dynamiquement le contour et les départements. -->
+<g id="marks"></g> <!-- Reçoit les marqueurs et la ligne après un clic. -->
+</svg> <!-- Ferme la carte SVG. -->
+<div class="legend">France métropolitaine • contours administratifs détaillés</div> <!-- Explique le contenu géographique de la carte. -->
+</div> <!-- Ferme le conteneur de carte. -->
+</section> <!-- Ferme le panneau principal. -->
+<aside class="card side"> <!-- Ouvre le panneau des statistiques et de l'historique. -->
+<div class="stats"> <!-- Ouvre les statistiques globales. -->
+<div class="stat"><b id="rounds">0</b><span>Manches</span></div> <!-- Affiche le nombre de manches. -->
+<div class="stat"><b id="avg">—</b><span>Moyenne</span></div> <!-- Affiche la moyenne des scores. -->
+<div class="stat"><b id="best">—</b><span>Meilleur</span></div> <!-- Affiche le meilleur score. -->
+</div> <!-- Ferme les statistiques globales. -->
+<div id="result" class="result hidden"> <!-- Ouvre le panneau du résultat courant. -->
+<div class="score" id="score">—/20</div> <!-- Affiche le score obtenu. -->
+<div class="distance" id="distance">—</div> <!-- Affiche la distance entre le clic et la ville. -->
+<div class="formula">Score = 20 si ≤ 10 km ; 0 si ≥ 500 km ; interpolation linéaire entre les deux.</div> <!-- Rappelle le barème exact. -->
+</div> <!-- Ferme le panneau du résultat. -->
+<h3>Journal de bord</h3> <!-- Titre de l'historique. -->
+<div id="history" class="history"></div> <!-- Contient dynamiquement les manches précédentes. -->
+<button class="secondary" id="clearBtn" style="margin-top:12px;width:100%">Effacer l’historique</button> <!-- Efface l'historique local. -->
+<div class="status" id="status"></div> <!-- Affiche les informations techniques de chargement. -->
+<footer>Les villes sont limitées à la France métropolitaine, Corse comprise, et dépassent 10 000 habitants. Les résultats sont conservés dans votre navigateur.</footer> <!-- Documente les règles de sélection et de stockage. -->
+</aside> <!-- Ferme le panneau latéral. -->
+</div> <!-- Ferme la grille principale. -->
+</div> <!-- Ferme le conteneur global. -->
+<script> // Ouvre le code JavaScript de l'application.
+const API='https://geo.api.gouv.fr/communes?fields=nom,code,population,centre&format=json'; // Interroge l'API officielle avec les communes dépassant 10 000 habitants.
+const FALLBACK=[ // Définit une liste locale de secours utilisée si l'API est indisponible.
+['Paris',48.8566,2.3522],['Marseille',43.2965,5.3698],['Lyon',45.764,4.8357],['Toulouse',43.6047,1.4442],['Nice',43.7102,7.262],['Nantes',47.2184,-1.5536],['Montpellier',43.6108,3.8767],['Strasbourg',48.5734,7.7521],['Bordeaux',44.8378,-0.5792],['Lille',50.6292,3.0573],['Rennes',48.1173,-1.6778],['Reims',49.2583,4.0317],['Toulon',43.1242,5.928],['Saint-Étienne',45.4397,4.3872],['Le Havre',49.4944,0.1079],['Grenoble',45.1885,5.7245],['Dijon',47.322,5.0415],['Angers',47.4784,-0.5632],['Nîmes',43.8367,4.3601],['Villeurbanne',45.7719,4.8902],['Clermont-Ferrand',45.7772,3.087],['Aix-en-Provence',43.5297,5.4474],['Brest',48.3904,-4.4861],['Tours',47.3941,0.6848],['Amiens',49.8941,2.2958],['Limoges',45.8336,1.2611],['Annecy',45.8992,6.1294],['Perpignan',42.6887,2.8948],['Boulogne-Billancourt',48.8397,2.2399],['Metz',49.1193,6.1757],['Besançon',47.2378,6.0241],['Orléans',47.903,1.9093],['Rouen',49.4432,1.0993],['Mulhouse',47.7508,7.3359],['Caen',49.1829,-0.3707],['Nancy',48.6921,6.1844],['Argenteuil',48.9472,2.2467],['Montreuil',48.8638,2.4485],['Saint-Denis',48.9362,2.3574],['Avignon',43.9493,4.8055],['Poitiers',46.5802,0.3404],['Aubervilliers',48.9137,2.3839],['Versailles',48.8014,2.1301],['Créteil',48.7904,2.4556],['Pau',43.2951,-0.3708],['Calais',50.9513,1.8587],['La Rochelle',46.1603,-1.1511],['Antibes',43.5804,7.1251],['Cannes',43.5528,7.0174],['Béziers',43.3442,3.2158],['Colmar',48.0794,7.3585],['Bourges',47.081,2.3988],['Quimper',47.9961,-4.1026],['Valence',44.9334,4.8924],['Montauban',44.0176,1.3542],['Chambéry',45.5646,5.9178],['Lorient',47.7483,-3.3702],['Vannes',47.6587,-2.7603],['Tarbes',43.2328,0.0781],['Albi',43.9298,2.148],['Narbonne',43.1843,2.9992],['Carcassonne',43.213,2.3491],['Cholet',47.0594,-0.8793],['La Roche-sur-Yon',46.6705,-1.426],['Saint-Nazaire',47.2735,-2.2138],['Évreux',49.0241,1.1508],['Cergy',49.036,2.076],['Belfort',47.6397,6.8638],['Brive-la-Gaillarde',45.158,1.533],['Châteauroux',46.811,1.6868],['Laval',48.0707,-0.7735],['Alès',44.1254,4.0805],['Martigues',43.4052,5.047],['Salon-de-Provence',43.6407,5.0975],['Istres',43.5147,4.9888],['Fréjus',43.4332,6.7376],['Hyères',43.1203,6.1286],['Mérignac',44.8378,-0.6453],['Pessac',44.8067,-0.6312],['Talence',44.8058,-0.5885],['Niort',46.3239,-0.464],['Angoulême',45.6484,0.1562],['Chalon-sur-Saône',46.7811,4.8539],['Saint-Quentin',49.8489,3.287],['Beauvais',49.4295,2.0807],['Compiègne',49.4179,2.826],['Dunkerque',51.0344,2.3768],['Valenciennes',50.357,3.5235],['Lens',50.4308,2.8317],['Arras',50.291,2.7775],['Bastia',42.6973,9.4509],['Ajaccio',41.9192,8.7386] // Ajoute deux grandes villes corses à la liste locale de secours.
+]; // Ferme la liste de secours.
+let cities=[]; // Stocke les villes éligibles au tirage.
+let current=null; // Stocke la ville cible de la manche en cours.
+let locked=false; // Empêche plusieurs clics après la fin d'une manche.
+const $=id=>document.getElementById(id); // Fournit un raccourci pour récupérer un élément HTML par son identifiant.
+const MAP_BBOX={minLon:-5.25,maxLon:9.7,minLat:41.2,maxLat:51.3}; // Définit l'emprise géographique de la France métropolitaine et de la Corse.
+function project(lat,lon){ // Convertit une latitude et une longitude en coordonnées SVG.
+const x=(lon-MAP_BBOX.minLon)/(MAP_BBOX.maxLon-MAP_BBOX.minLon)*900; // Calcule la position horizontale dans le SVG.
+const y=(MAP_BBOX.maxLat-lat)/(MAP_BBOX.maxLat-MAP_BBOX.minLat)*620; // Calcule la position verticale dans le SVG.
+return [x,y]; // Renvoie les deux coordonnées SVG calculées.
+} // Termine la conversion géographique vers le SVG.
+function ringPath(ring){ // Convertit un anneau GeoJSON en chemin SVG.
+return ring.map(([lon,lat],i)=>{const [x,y]=project(lat,lon);return (i?'L':'M')+x.toFixed(2)+' '+y.toFixed(2)}).join(' ')+' Z'; // Transforme chaque paire longitude/latitude en commande SVG.
+} // Termine la conversion d'un anneau.
+function geometryPath(g){ // Convertit une géométrie GeoJSON Polygon ou MultiPolygon en chemin SVG.
+if(!g)return ''; // Ignore les géométries absentes.
+if(g.type==='Polygon')return g.coordinates.map(ringPath).join(' '); // Convertit un polygone simple.
+if(g.type==='MultiPolygon')return g.coordinates.flat().map(ringPath).join(' '); // Convertit un multipolygone, notamment utile pour la Corse et les îles éventuelles.
+return ''; // Ignore les autres types de géométrie non nécessaires ici.
+} // Termine la conversion de géométrie.
+async function loadMapGeometry(){ // Charge les contours géographiques détaillés.
+const layer=$('countryLayer'); // Récupère le groupe SVG qui recevra les contours.
+try{ // Commence le chargement avec gestion des erreurs.
+const [countryRes,deptsRes]=await Promise.all([ // Charge simultanément le contour métropolitain et les départements.
+fetch('https://raw.githubusercontent.com/gregoiredavid/france-geojson/master/metropole.geojson'), // Télécharge le contour de la France métropolitaine.
+fetch('https://raw.githubusercontent.com/gregoiredavid/france-geojson/master/departements.geojson') // Télécharge les contours des départements.
+]); // Attend les deux téléchargements.
+if(!countryRes.ok||!deptsRes.ok)throw new Error('cartographie indisponible'); // Déclenche le mode de secours si un téléchargement échoue.
+const country=await countryRes.json(); // Convertit le contour national en objet JavaScript.
+const depts=await deptsRes.json(); // Convertit les départements en objet JavaScript.
+const features=country.features||[]; // Récupère les entités du contour national.
+const deptFeatures=depts.features||[]; // Récupère les entités départementales.
+layer.innerHTML=features.map(f=>`<path class="country-fill" filter="url(#shadow)" d="${geometryPath(f.geometry)}"/>`).join('')+deptFeatures.map(f=>`<path class="dept-line" d="${geometryPath(f.geometry)}"/>`).join(''); // Dessine le contour et les limites départementales détaillées.
+$('status').textContent='Carte détaillée chargée : France métropolitaine + Corse + limites départementales.'; // Confirme le chargement de la cartographie.
+}catch(e){ // Commence le traitement de l'échec de chargement.
+layer.innerHTML='<path class="country-fill" d="M155 128 L225 92 L320 74 L390 89 L455 65 L520 93 L610 88 L678 124 L735 180 L760 250 L731 300 L758 355 L724 414 L690 455 L625 475 L584 522 L515 500 L460 531 L404 509 L347 520 L305 481 L247 470 L217 428 L177 410 L188 355 L151 322 L170 278 L137 237 L160 198 Z"/>'; // Affiche un contour schématique si les données externes ne sont pas disponibles.
+$('status').textContent='Carte détaillée indisponible hors connexion : contour de secours utilisé.'; // Informe l'utilisateur du mode de secours.
+} // Termine le chargement des contours.
+} // Termine la fonction de chargement de la carte.
+function isMetropole(city){ // Vérifie qu'une commune appartient bien à la France métropolitaine.
+const code=String(city.code||'').toUpperCase(); // Normalise le code INSEE de la commune.
+const lat=Number(city.centre?.coordinates?.[1]); // Récupère la latitude du centre de la commune.
+const lon=Number(city.centre?.coordinates?.[0]); // Récupère la longitude du centre de la commune.
+const metropolitanCode=/^(0[1-9]|[1-8][0-9]|9[0-5]|2A|2B)$/.test(code); // Autorise les départements métropolitains, y compris la Corse 2A et 2B.
+const metropolitanBounds=Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=41.2&&lat<=51.3&&lon>=-5.25&&lon<=9.7; // Vérifie aussi les coordonnées pour empêcher toute commune ultramarine de passer.
+return metropolitanCode&&metropolitanBounds; // Retourne vrai uniquement si les deux contrôles sont valides.
+} // Termine le contrôle géographique métropolitain.
+function haversine(lat1,lon1,lat2,lon2){ // Calcule la distance orthodromique entre deux coordonnées.
+const R=6371.0088; // Définit le rayon moyen de la Terre en kilomètres selon la valeur IUGG.
+const rad=Math.PI/180; // Définit le facteur de conversion degrés vers radians.
+const p1=lat1*rad; // Convertit la première latitude en radians.
+const p2=lat2*rad; // Convertit la seconde latitude en radians.
+const dp=(lat2-lat1)*rad; // Calcule la différence de latitude en radians.
+const dl=(lon2-lon1)*rad; // Calcule la différence de longitude en radians.
+const a=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2; // Applique la première partie de la formule de Haversine.
+return 2*R*Math.asin(Math.sqrt(a)); // Retourne la distance orthodromique en kilomètres.
+} // Termine le calcul de distance.
+function score(d){ // Transforme une distance en score selon le barème demandé.
+if(d<=10)return 20; // Donne 20 points pour une distance inférieure ou égale à 10 km.
+if(d>=500)return 0; // Donne 0 point pour une distance supérieure ou égale à 500 km.
+return 20*(500-d)/(500-10); // Interpole linéairement entre 10 et 500 km.
+} // Termine le calcul du score.
+function renderHistory(){ // Actualise les statistiques et le journal de bord.
+const h=JSON.parse(localStorage.getItem('geofrance-history')||'[]'); // Lit l'historique enregistré dans le navigateur.
+$('rounds').textContent=h.length; // Affiche le nombre total de manches.
+$('avg').textContent=h.length?(h.reduce((a,x)=>a+x.score,0)/h.length).toFixed(1):'—'; // Calcule et affiche la moyenne des scores.
+$('best').textContent=h.length?Math.max(...h.map(x=>x.score)).toFixed(1):'—'; // Calcule et affiche le meilleur score.
+$('history').innerHTML=h.length?h.slice().reverse().map(x=>`<div class="row"><div><b>${esc(x.city)}</b><br><small>${x.distance.toFixed(1)} km</small></div><div class="pill">${x.score.toFixed(1)}/20</div><small>${new Date(x.date).toLocaleDateString('fr-FR')}</small></div>`).join(''):'<div class="empty">Aucune manche pour le moment.</div>'; // Reconstruit visuellement le journal de bord.
+} // Termine l'affichage de l'historique.
+function esc(s){ // Protège les noms de villes avant leur insertion dans le HTML.
+return s.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); // Échappe les caractères HTML dangereux.
+} // Termine l'échappement HTML.
+function start(){ // Lance une nouvelle manche.
+if(!cities.length)return; // Attend que les villes soient chargées avant de commencer.
+locked=false; // Autorise un nouveau clic pour cette manche.
+$('result').classList.add('hidden'); // Masque le résultat de la manche précédente.
+$('marks').innerHTML=''; // Efface les anciens marqueurs de la carte.
+current=cities[Math.floor(Math.random()*cities.length)]; // Tire aléatoirement une ville parmi les villes éligibles.
+$('target').textContent=current.name; // Affiche le nom de la ville tirée au sort.
+} // Termine le démarrage d'une manche.
+function finish(lat,lon){ // Termine la manche à partir du point cliqué.
+if(locked||!current)return; // Ignore les clics supplémentaires ou les clics sans manche active.
+locked=true; // Verrouille immédiatement la manche pour empêcher plusieurs résultats.
+const d=haversine(lat,lon,current.lat,current.lon); // Calcule la distance exacte entre le clic et la ville cible.
+const s=score(d); // Calcule le score correspondant à la distance.
+$('score').textContent=s.toFixed(1)+'/20'; // Affiche le score obtenu.
+$('distance').textContent=d.toFixed(1)+' km'; // Affiche la distance en kilomètres.
+$('result').classList.remove('hidden'); // Affiche le panneau de résultat.
+const [gx,gy]=project(lat,lon); // Convertit le clic en coordonnées SVG.
+const [ax,ay]=project(current.lat,current.lon); // Convertit la position réelle de la ville en coordonnées SVG.
+$('marks').innerHTML=`<line class="line" x1="${gx}" y1="${gy}" x2="${ax}" y2="${ay}"/><circle class="marker" cx="${gx}" cy="${gy}" r="8"/><circle class="answer" cx="${ax}" cy="${ay}" r="8"/>`; // Dessine le clic, la bonne réponse et leur liaison.
+const h=JSON.parse(localStorage.getItem('geofrance-history')||'[]'); // Recharge l'historique existant.
+h.push({city:current.name,distance:d,score:s,date:new Date().toISOString()}); // Ajoute la manche terminée à l'historique.
+localStorage.setItem('geofrance-history',JSON.stringify(h)); // Sauvegarde l'historique dans le navigateur.
+renderHistory(); // Actualise immédiatement les statistiques et le journal.
+} // Termine la manche.
+$('map').addEventListener('pointerdown',e=>{ // Écoute les clics et pressions tactiles sur la carte.
+const r=e.currentTarget.getBoundingClientRect(); // Récupère la taille réelle du SVG affiché.
+const x=(e.clientX-r.left)/r.width*900; // Convertit la position horizontale du clic en coordonnées SVG.
+const y=(e.clientY-r.top)/r.height*620; // Convertit la position verticale du clic en coordonnées SVG.
+const lon=MAP_BBOX.minLon+x/900*(MAP_BBOX.maxLon-MAP_BBOX.minLon); // Convertit la position SVG en longitude.
+const lat=MAP_BBOX.maxLat-y/620*(MAP_BBOX.maxLat-MAP_BBOX.minLat); // Convertit la position SVG en latitude.
+finish(lat,lon); // Envoie le point cliqué au calcul de distance et de score.
+}); // Termine l'écouteur de clic.
+$('newBtn').onclick=start; // Relie le bouton Nouvelle manche à la fonction de démarrage.
+$('clearBtn').onclick=()=>{if(confirm('Effacer tout le journal ?')){localStorage.removeItem('geofrance-history');renderHistory();}}; // Efface l'historique après confirmation de l'utilisateur.
+async function loadCities(){ // Charge les communes éligibles depuis l'API officielle.
+renderHistory(); // Affiche immédiatement l'historique déjà enregistré dans le navigateur.
+const metropolitanRegions=['11','24','27','28','32','44','52','53','75','76','84','93','94']; // Liste explicitement les 13 régions de France métropolitaine, Corse comprise.
+try{ // Commence le chargement réseau avec gestion d'erreur.
+const requests=metropolitanRegions.map(codeRegion=>fetch('https://geo.api.gouv.fr/regions/'+codeRegion+'/communes?fields=nom,code,codeDepartement,population,centre&format=json&geometry=centre',{cache:'no-store'})); // Prépare une requête par région afin d'éviter le paramètre populationMin non garanti par l'API.
+const responses=await Promise.all(requests); // Attend que les 13 requêtes régionales soient terminées.
+if(responses.some(response=>!response.ok))throw new Error('Une région n’a pas pu être chargée.'); // Bascule vers la liste de secours si une requête échoue.
+const regionalLists=await Promise.all(responses.map(response=>response.json())); // Convertit chaque réponse JSON en tableau de communes.
+const data=regionalLists.flat(); // Fusionne les 13 tableaux régionaux en une seule liste.
+cities=data.filter(x=>Number(x.population)>10000&&x.centre?.coordinates&&isMetropole(x)).map(x=>({name:x.nom,lat:Number(x.centre.coordinates[1]),lon:Number(x.centre.coordinates[0])})); // Garde uniquement les communes de plus de 10 000 habitants avec des coordonnées valides en métropole.
+if(!cities.length)throw new Error('Aucune ville éligible reçue.'); // Empêche l'application de démarrer avec une liste vide.
+$('dataStatus').textContent=cities.length+' villes métropolitaines > 10 000 hab.'; // Affiche le nombre réel de villes disponibles.
+$('status').textContent='Liste chargée depuis les 13 régions métropolitaines : France métropolitaine + Corse uniquement.'; // Confirme la source et le périmètre géographique.
+}catch(e){ // Commence le mode de secours si l'API est inaccessible ou renvoie une liste vide.
+cities=FALLBACK.map(x=>({name:x[0],lat:x[1],lon:x[2]})); // Utilise la liste locale de villes métropolitaines pour garantir que le jeu reste jouable.
+$('dataStatus').textContent='Mode secours : '+cities.length+' villes métropolitaines'; // Signale clairement que la liste locale est utilisée.
+$('status').textContent='API indisponible : liste locale métropolitaine utilisée.'; // Explique pourquoi la liste complète n'est pas disponible.
+} // Termine le chargement réseau ou le mode secours.
+start(); // Lance automatiquement une première manche dès qu'une liste non vide est disponible.
+} // Termine la fonction de chargement des villes.
+loadMapGeometry(); // Lance le chargement de la cartographie détaillée.
+loadCities(); // Lance le chargement des villes éligibles.
+</script> <!-- Ferme le code JavaScript de l'application. -->
+</body> <!-- Ferme le contenu visible. -->
+</html> <!-- Ferme le document HTML. -->
