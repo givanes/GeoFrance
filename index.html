@@ -1,228 +1,692 @@
-<!doctype html> <!-- Déclare le document comme HTML5. -->
-<html lang="fr"> <!-- Indique que l'interface est en français. -->
-<head> <!-- Ouvre l'en-tête du document. -->
-<meta charset="utf-8"> <!-- Utilise l'encodage UTF-8 pour les accents français. -->
-<meta name="viewport" content="width=device-width,initial-scale=1"> <!-- Rend l'interface adaptée aux mobiles. -->
-<title>GeoFrance — Localisez la ville</title> <!-- Définit le titre affiché dans l'onglet du navigateur. -->
-<style> /* Ouvre la feuille de style de l'application. */
-:root{--bg:#f5f7fb;--card:#fff;--ink:#172033;--muted:#667085;--line:#dfe4ec;--accent:#315efb;--accent2:#eef2ff;--good:#15803d;--bad:#dc2626;--shadow:0 12px 35px rgba(20,30,55,.09)} /* Définit les couleurs et constantes visuelles globales. */
-*{box-sizing:border-box} /* Fait inclure les bordures et espacements dans les dimensions des éléments. */
-body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)} /* Définit la police, le fond et la couleur générale. */
-.wrap{max-width:1180px;margin:auto;padding:28px 18px 40px} /* Centre le contenu et limite sa largeur. */
-.top{display:flex;justify-content:space-between;gap:18px;align-items:flex-end;margin-bottom:18px} /* Organise le titre et le badge sur une ligne. */
-h1{font-size:clamp(26px,4vw,42px);margin:0 0 5px;letter-spacing:-.03em} /* Met en forme le titre principal. */
-.sub{color:var(--muted);margin:0} /* Met en forme le sous-titre. */
-.badge{background:#fff;border:1px solid var(--line);padding:10px 13px;border-radius:12px;color:var(--muted);font-size:13px} /* Met en forme le compteur de villes. */
-.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(290px,.65fr);gap:18px} /* Crée les deux colonnes principales. */
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden} /* Donne l'apparence de cartes aux panneaux. */
-.gameHead{padding:20px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:15px} /* Organise le nom de la ville et le bouton. */
-.target{font-size:clamp(25px,4vw,38px);font-weight:800} /* Agrandit le nom de la ville à deviner. */
-.hint{color:var(--muted);font-size:14px;margin-top:3px} /* Met en forme l'instruction de jeu. */
-button{border:0;border-radius:11px;padding:11px 15px;font-weight:700;cursor:pointer;background:var(--accent);color:white} /* Définit le style des boutons principaux. */
-button:hover{filter:brightness(.96)} /* Assombrit légèrement les boutons au survol. */
-button.secondary{background:#fff;color:var(--ink);border:1px solid var(--line)} /* Définit le style du bouton secondaire. */
-.mapWrap{padding:12px;background:#eef2f7;position:relative} /* Entoure la carte avec un fond contrasté. */
-.country-fill{fill:#f8fafc;stroke:#667085;stroke-width:1.8} /* Définit le remplissage et le contour du territoire métropolitain. */
-.dept-line{fill:none;stroke:#94a3b8;stroke-width:.65;opacity:.72} /* Définit les limites des départements. */
-.coast-line{fill:none;stroke:#475569;stroke-width:2.2} /* Définit le style du contour côtier si nécessaire. */
-#map{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair;background:#dfeaf6;border-radius:12px} /* Rend la carte responsive et cliquable. */
-.legend{position:absolute;left:24px;bottom:22px;background:rgba(255,255,255,.94);padding:8px 10px;border-radius:10px;font-size:12px;color:var(--muted);box-shadow:0 3px 12px rgba(0,0,0,.08)} /* Positionne la légende sur la carte. */
-.side{padding:18px} /* Ajoute un espacement au panneau latéral. */
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:16px} /* Organise les trois statistiques. */
-.stat{border:1px solid var(--line);border-radius:12px;padding:11px} /* Dessine chaque bloc statistique. */
-.stat b{display:block;font-size:21px} /* Agrandit la valeur de chaque statistique. */
-.stat span{font-size:11px;color:var(--muted)} /* Met en forme le libellé de chaque statistique. */
-.result{border-radius:14px;padding:16px;background:var(--accent2);margin-bottom:16px} /* Met en forme le résultat d'une manche. */
-.result.hidden{display:none} /* Masque le résultat tant qu'aucune manche n'est terminée. */
-.score{font-size:42px;font-weight:900;line-height:1} /* Affiche le score en grand. */
-.distance{font-size:18px;font-weight:700;margin-top:5px} /* Affiche la distance calculée. */
-.formula{font-size:12px;color:var(--muted);margin-top:8px} /* Explique le barème utilisé. */
-.history{max-height:370px;overflow:auto;border-top:1px solid var(--line)} /* Rend le journal de bord défilable. */
-.row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:11px 2px;border-bottom:1px solid #edf0f4;font-size:13px} /* Organise chaque entrée de l'historique. */
-.row small{color:var(--muted)} /* Atténue les informations secondaires du journal. */
-.pill{font-weight:800} /* Met en valeur le score de chaque manche. */
-.empty{color:var(--muted);font-size:13px;padding:12px 0} /* Affiche le message quand le journal est vide. */
-footer{margin-top:16px;color:var(--muted);font-size:12px;line-height:1.5} /* Met en forme le texte informatif du bas. */
-.marker{fill:#315efb;stroke:#fff;stroke-width:3} /* Définit le marqueur du clic du joueur. */
-.answer{fill:#ef4444;stroke:#fff;stroke-width:3} /* Définit le marqueur de la position réelle. */
-.line{stroke:#ef4444;stroke-width:2.5;stroke-dasharray:7 6;opacity:.8} /* Définit la ligne reliant le clic et la ville. */
-.status{font-size:12px;color:var(--muted);margin-top:8px} /* Met en forme les informations techniques. */
-@media(max-width:850px){.grid{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}.gameHead{align-items:flex-start;flex-direction:column}.gameHead button{width:100%}} /* Adapte l'interface aux petits écrans. */
-</style> <!-- Ferme la feuille de style. -->
-</head> <!-- Ferme l'en-tête du document. -->
-<body> <!-- Ouvre le contenu visible de la page. -->
-<div class="wrap"> <!-- Contient toute l'application. -->
-<div class="top"> <!-- Contient le titre et l'état des données. -->
-<div><h1>GeoFrance</h1></div> <!-- Affiche le titre et l'instruction générale. -->
-<div class="badge" id="dataStatus">Chargement des villes métropolitaines…</div> <!-- Affiche le nombre de villes disponibles. -->
-</div> <!-- Ferme l'en-tête visuel. -->
-<div class="grid"> <!-- Ouvre la grille contenant le jeu et les statistiques. -->
-<section class="card"> <!-- Ouvre le panneau principal du jeu. -->
-<div class="gameHead"> <!-- Contient la ville cible et le bouton de nouvelle manche. -->
-<div><div class="target" id="target">—</div><div class="hint">Cliquez sur la carte à l’endroit où vous pensez qu’elle se trouve.</div></div> <!-- Affiche la ville cible et l'instruction. -->
-<button id="newBtn">Nouvelle manche</button> <!-- Permet de lancer une nouvelle manche. -->
-</div> <!-- Ferme l'en-tête du jeu. -->
-<div class="mapWrap"> <!-- Contient la carte interactive. -->
-<svg id="map" viewBox="0 0 900 620" aria-label="Carte précise de la France métropolitaine" xmlns="http://www.w3.org/2000/svg"> <!-- Définit la surface SVG interactive. -->
-<defs><filter id="shadow"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".15"/></filter></defs> <!-- Définit une ombre légère pour le territoire. -->
-<rect width="900" height="620" fill="#dbe8f5"/> <!-- Dessine le fond bleu de la carte. -->
-<g id="countryLayer"></g> <!-- Reçoit dynamiquement le contour et les départements. -->
-<g id="marks"></g> <!-- Reçoit les marqueurs et la ligne après un clic. -->
-</svg> <!-- Ferme la carte SVG. -->
-<div class="legend">France métropolitaine • contours administratifs détaillés</div> <!-- Explique le contenu géographique de la carte. -->
-</div> <!-- Ferme le conteneur de carte. -->
-</section> <!-- Ferme le panneau principal. -->
-<aside class="card side"> <!-- Ouvre le panneau des statistiques et de l'historique. -->
-<div class="stats"> <!-- Ouvre les statistiques globales. -->
-<div class="stat"><b id="rounds">0</b><span>Manches</span></div> <!-- Affiche le nombre de manches. -->
-<div class="stat"><b id="avg">—</b><span>Moyenne</span></div> <!-- Affiche la moyenne des scores. -->
-<div class="stat"><b id="best">—</b><span>Meilleur</span></div> <!-- Affiche le meilleur score. -->
-</div> <!-- Ferme les statistiques globales. -->
-<div id="result" class="result hidden"> <!-- Ouvre le panneau du résultat courant. -->
-<div class="score" id="score">—/20</div> <!-- Affiche le score obtenu. -->
-<div class="distance" id="distance">—</div> <!-- Affiche la distance entre le clic et la ville. -->
-<div class="formula">Score = 20 si ≤ 10 km ; 0 si ≥ 500 km ; interpolation linéaire entre les deux.</div> <!-- Rappelle le barème exact. -->
-</div> <!-- Ferme le panneau du résultat. -->
-<h3>Journal de bord</h3> <!-- Titre de l'historique. -->
-<div id="history" class="history"></div> <!-- Contient dynamiquement les manches précédentes. -->
-<button class="secondary" id="clearBtn" style="margin-top:12px;width:100%">Effacer l’historique</button> <!-- Efface l'historique local. -->
-<div class="status" id="status"></div> <!-- Affiche les informations techniques de chargement. -->
-<footer>Les villes sont limitées à la France métropolitaine, Corse comprise, et dépassent 10 000 habitants. Les résultats sont conservés dans votre navigateur.</footer> <!-- Documente les règles de sélection et de stockage. -->
-</aside> <!-- Ferme le panneau latéral. -->
-</div> <!-- Ferme la grille principale. -->
-</div> <!-- Ferme le conteneur global. -->
-<script> // Ouvre le code JavaScript de l'application.
-const API='https://geo.api.gouv.fr/communes?fields=nom,code,population,centre&format=json'; // Interroge l'API officielle avec les communes dépassant 10 000 habitants.
-const FALLBACK=[ // Définit une liste locale de secours utilisée si l'API est indisponible.
-['Paris',48.8566,2.3522],['Marseille',43.2965,5.3698],['Lyon',45.764,4.8357],['Toulouse',43.6047,1.4442],['Nice',43.7102,7.262],['Nantes',47.2184,-1.5536],['Montpellier',43.6108,3.8767],['Strasbourg',48.5734,7.7521],['Bordeaux',44.8378,-0.5792],['Lille',50.6292,3.0573],['Rennes',48.1173,-1.6778],['Reims',49.2583,4.0317],['Toulon',43.1242,5.928],['Saint-Étienne',45.4397,4.3872],['Le Havre',49.4944,0.1079],['Grenoble',45.1885,5.7245],['Dijon',47.322,5.0415],['Angers',47.4784,-0.5632],['Nîmes',43.8367,4.3601],['Villeurbanne',45.7719,4.8902],['Clermont-Ferrand',45.7772,3.087],['Aix-en-Provence',43.5297,5.4474],['Brest',48.3904,-4.4861],['Tours',47.3941,0.6848],['Amiens',49.8941,2.2958],['Limoges',45.8336,1.2611],['Annecy',45.8992,6.1294],['Perpignan',42.6887,2.8948],['Boulogne-Billancourt',48.8397,2.2399],['Metz',49.1193,6.1757],['Besançon',47.2378,6.0241],['Orléans',47.903,1.9093],['Rouen',49.4432,1.0993],['Mulhouse',47.7508,7.3359],['Caen',49.1829,-0.3707],['Nancy',48.6921,6.1844],['Argenteuil',48.9472,2.2467],['Montreuil',48.8638,2.4485],['Saint-Denis',48.9362,2.3574],['Avignon',43.9493,4.8055],['Poitiers',46.5802,0.3404],['Aubervilliers',48.9137,2.3839],['Versailles',48.8014,2.1301],['Créteil',48.7904,2.4556],['Pau',43.2951,-0.3708],['Calais',50.9513,1.8587],['La Rochelle',46.1603,-1.1511],['Antibes',43.5804,7.1251],['Cannes',43.5528,7.0174],['Béziers',43.3442,3.2158],['Colmar',48.0794,7.3585],['Bourges',47.081,2.3988],['Quimper',47.9961,-4.1026],['Valence',44.9334,4.8924],['Montauban',44.0176,1.3542],['Chambéry',45.5646,5.9178],['Lorient',47.7483,-3.3702],['Vannes',47.6587,-2.7603],['Tarbes',43.2328,0.0781],['Albi',43.9298,2.148],['Narbonne',43.1843,2.9992],['Carcassonne',43.213,2.3491],['Cholet',47.0594,-0.8793],['La Roche-sur-Yon',46.6705,-1.426],['Saint-Nazaire',47.2735,-2.2138],['Évreux',49.0241,1.1508],['Cergy',49.036,2.076],['Belfort',47.6397,6.8638],['Brive-la-Gaillarde',45.158,1.533],['Châteauroux',46.811,1.6868],['Laval',48.0707,-0.7735],['Alès',44.1254,4.0805],['Martigues',43.4052,5.047],['Salon-de-Provence',43.6407,5.0975],['Istres',43.5147,4.9888],['Fréjus',43.4332,6.7376],['Hyères',43.1203,6.1286],['Mérignac',44.8378,-0.6453],['Pessac',44.8067,-0.6312],['Talence',44.8058,-0.5885],['Niort',46.3239,-0.464],['Angoulême',45.6484,0.1562],['Chalon-sur-Saône',46.7811,4.8539],['Saint-Quentin',49.8489,3.287],['Beauvais',49.4295,2.0807],['Compiègne',49.4179,2.826],['Dunkerque',51.0344,2.3768],['Valenciennes',50.357,3.5235],['Lens',50.4308,2.8317],['Arras',50.291,2.7775],['Bastia',42.6973,9.4509],['Ajaccio',41.9192,8.7386] // Ajoute deux grandes villes corses à la liste locale de secours.
-]; // Ferme la liste de secours.
-let cities=[]; // Stocke les villes éligibles au tirage.
-let current=null; // Stocke la ville cible de la manche en cours.
-let locked=false; // Empêche plusieurs clics après la fin d'une manche.
-const $=id=>document.getElementById(id); // Fournit un raccourci pour récupérer un élément HTML par son identifiant.
-const MAP_BBOX={minLon:-5.25,maxLon:9.7,minLat:41.2,maxLat:51.3}; // Définit l'emprise géographique de la France métropolitaine et de la Corse.
-function project(lat,lon){ // Convertit une latitude et une longitude en coordonnées SVG.
-const x=(lon-MAP_BBOX.minLon)/(MAP_BBOX.maxLon-MAP_BBOX.minLon)*900; // Calcule la position horizontale dans le SVG.
-const y=(MAP_BBOX.maxLat-lat)/(MAP_BBOX.maxLat-MAP_BBOX.minLat)*620; // Calcule la position verticale dans le SVG.
-return [x,y]; // Renvoie les deux coordonnées SVG calculées.
-} // Termine la conversion géographique vers le SVG.
-function ringPath(ring){ // Convertit un anneau GeoJSON en chemin SVG.
-return ring.map(([lon,lat],i)=>{const [x,y]=project(lat,lon);return (i?'L':'M')+x.toFixed(2)+' '+y.toFixed(2)}).join(' ')+' Z'; // Transforme chaque paire longitude/latitude en commande SVG.
-} // Termine la conversion d'un anneau.
-function geometryPath(g){ // Convertit une géométrie GeoJSON Polygon ou MultiPolygon en chemin SVG.
-if(!g)return ''; // Ignore les géométries absentes.
-if(g.type==='Polygon')return g.coordinates.map(ringPath).join(' '); // Convertit un polygone simple.
-if(g.type==='MultiPolygon')return g.coordinates.flat().map(ringPath).join(' '); // Convertit un multipolygone, notamment utile pour la Corse et les îles éventuelles.
-return ''; // Ignore les autres types de géométrie non nécessaires ici.
-} // Termine la conversion de géométrie.
-async function loadMapGeometry(){ // Charge les contours géographiques détaillés.
-const layer=$('countryLayer'); // Récupère le groupe SVG qui recevra les contours.
-try{ // Commence le chargement avec gestion des erreurs.
-const [countryRes,deptsRes]=await Promise.all([ // Charge simultanément le contour métropolitain et les départements.
-fetch('https://raw.githubusercontent.com/gregoiredavid/france-geojson/master/metropole.geojson'), // Télécharge le contour de la France métropolitaine.
-fetch('https://raw.githubusercontent.com/gregoiredavid/france-geojson/master/departements.geojson') // Télécharge les contours des départements.
-]); // Attend les deux téléchargements.
-if(!countryRes.ok||!deptsRes.ok)throw new Error('cartographie indisponible'); // Déclenche le mode de secours si un téléchargement échoue.
-const country=await countryRes.json(); // Convertit le contour national en objet JavaScript.
-const depts=await deptsRes.json(); // Convertit les départements en objet JavaScript.
-const features=country.features||[]; // Récupère les entités du contour national.
-const deptFeatures=depts.features||[]; // Récupère les entités départementales.
-layer.innerHTML=features.map(f=>`<path class="country-fill" filter="url(#shadow)" d="${geometryPath(f.geometry)}"/>`).join('')+deptFeatures.map(f=>`<path class="dept-line" d="${geometryPath(f.geometry)}"/>`).join(''); // Dessine le contour et les limites départementales détaillées.
-$('status').textContent='Carte détaillée chargée : France métropolitaine + Corse + limites départementales.'; // Confirme le chargement de la cartographie.
-}catch(e){ // Commence le traitement de l'échec de chargement.
-layer.innerHTML='<path class="country-fill" d="M155 128 L225 92 L320 74 L390 89 L455 65 L520 93 L610 88 L678 124 L735 180 L760 250 L731 300 L758 355 L724 414 L690 455 L625 475 L584 522 L515 500 L460 531 L404 509 L347 520 L305 481 L247 470 L217 428 L177 410 L188 355 L151 322 L170 278 L137 237 L160 198 Z"/>'; // Affiche un contour schématique si les données externes ne sont pas disponibles.
-$('status').textContent='Carte détaillée indisponible hors connexion : contour de secours utilisé.'; // Informe l'utilisateur du mode de secours.
-} // Termine le chargement des contours.
-} // Termine la fonction de chargement de la carte.
-function isMetropole(city){ // Vérifie qu'une commune appartient bien à la France métropolitaine.
-const code=String(city.code||'').toUpperCase(); // Normalise le code INSEE de la commune.
-const lat=Number(city.centre?.coordinates?.[1]); // Récupère la latitude du centre de la commune.
-const lon=Number(city.centre?.coordinates?.[0]); // Récupère la longitude du centre de la commune.
-const metropolitanCode=/^(0[1-9]|[1-8][0-9]|9[0-5]|2A|2B)$/.test(code); // Autorise les départements métropolitains, y compris la Corse 2A et 2B.
-const metropolitanBounds=Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=41.2&&lat<=51.3&&lon>=-5.25&&lon<=9.7; // Vérifie aussi les coordonnées pour empêcher toute commune ultramarine de passer.
-return metropolitanCode&&metropolitanBounds; // Retourne vrai uniquement si les deux contrôles sont valides.
-} // Termine le contrôle géographique métropolitain.
-function haversine(lat1,lon1,lat2,lon2){ // Calcule la distance orthodromique entre deux coordonnées.
-const R=6371.0088; // Définit le rayon moyen de la Terre en kilomètres selon la valeur IUGG.
-const rad=Math.PI/180; // Définit le facteur de conversion degrés vers radians.
-const p1=lat1*rad; // Convertit la première latitude en radians.
-const p2=lat2*rad; // Convertit la seconde latitude en radians.
-const dp=(lat2-lat1)*rad; // Calcule la différence de latitude en radians.
-const dl=(lon2-lon1)*rad; // Calcule la différence de longitude en radians.
-const a=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2; // Applique la première partie de la formule de Haversine.
-return 2*R*Math.asin(Math.sqrt(a)); // Retourne la distance orthodromique en kilomètres.
-} // Termine le calcul de distance.
-function score(d){ // Transforme une distance en score selon le barème demandé.
-if(d<=10)return 20; // Donne 20 points pour une distance inférieure ou égale à 10 km.
-if(d>=500)return 0; // Donne 0 point pour une distance supérieure ou égale à 500 km.
-return 20*(500-d)/(500-10); // Interpole linéairement entre 10 et 500 km.
-} // Termine le calcul du score.
-function renderHistory(){ // Actualise les statistiques et le journal de bord.
-const h=JSON.parse(localStorage.getItem('geofrance-history')||'[]'); // Lit l'historique enregistré dans le navigateur.
-$('rounds').textContent=h.length; // Affiche le nombre total de manches.
-$('avg').textContent=h.length?(h.reduce((a,x)=>a+x.score,0)/h.length).toFixed(1):'—'; // Calcule et affiche la moyenne des scores.
-$('best').textContent=h.length?Math.max(...h.map(x=>x.score)).toFixed(1):'—'; // Calcule et affiche le meilleur score.
-$('history').innerHTML=h.length?h.slice().reverse().map(x=>`<div class="row"><div><b>${esc(x.city)}</b><br><small>${x.distance.toFixed(1)} km</small></div><div class="pill">${x.score.toFixed(1)}/20</div><small>${new Date(x.date).toLocaleDateString('fr-FR')}</small></div>`).join(''):'<div class="empty">Aucune manche pour le moment.</div>'; // Reconstruit visuellement le journal de bord.
-} // Termine l'affichage de l'historique.
-function esc(s){ // Protège les noms de villes avant leur insertion dans le HTML.
-return s.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); // Échappe les caractères HTML dangereux.
-} // Termine l'échappement HTML.
-function start(){ // Lance une nouvelle manche.
-if(!cities.length)return; // Attend que les villes soient chargées avant de commencer.
-locked=false; // Autorise un nouveau clic pour cette manche.
-$('result').classList.add('hidden'); // Masque le résultat de la manche précédente.
-$('marks').innerHTML=''; // Efface les anciens marqueurs de la carte.
-current=cities[Math.floor(Math.random()*cities.length)]; // Tire aléatoirement une ville parmi les villes éligibles.
-$('target').textContent=current.name; // Affiche le nom de la ville tirée au sort.
-} // Termine le démarrage d'une manche.
-function finish(lat,lon){ // Termine la manche à partir du point cliqué.
-if(locked||!current)return; // Ignore les clics supplémentaires ou les clics sans manche active.
-locked=true; // Verrouille immédiatement la manche pour empêcher plusieurs résultats.
-const d=haversine(lat,lon,current.lat,current.lon); // Calcule la distance exacte entre le clic et la ville cible.
-const s=score(d); // Calcule le score correspondant à la distance.
-$('score').textContent=s.toFixed(1)+'/20'; // Affiche le score obtenu.
-$('distance').textContent=d.toFixed(1)+' km'; // Affiche la distance en kilomètres.
-$('result').classList.remove('hidden'); // Affiche le panneau de résultat.
-const [gx,gy]=project(lat,lon); // Convertit le clic en coordonnées SVG.
-const [ax,ay]=project(current.lat,current.lon); // Convertit la position réelle de la ville en coordonnées SVG.
-$('marks').innerHTML=`<line class="line" x1="${gx}" y1="${gy}" x2="${ax}" y2="${ay}"/><circle class="marker" cx="${gx}" cy="${gy}" r="8"/><circle class="answer" cx="${ax}" cy="${ay}" r="8"/>`; // Dessine le clic, la bonne réponse et leur liaison.
-const h=JSON.parse(localStorage.getItem('geofrance-history')||'[]'); // Recharge l'historique existant.
-h.push({city:current.name,distance:d,score:s,date:new Date().toISOString()}); // Ajoute la manche terminée à l'historique.
-localStorage.setItem('geofrance-history',JSON.stringify(h)); // Sauvegarde l'historique dans le navigateur.
-renderHistory(); // Actualise immédiatement les statistiques et le journal.
-} // Termine la manche.
-$('map').addEventListener('pointerdown',e=>{ // Écoute les clics et pressions tactiles sur la carte.
-const r=e.currentTarget.getBoundingClientRect(); // Récupère la taille réelle du SVG affiché.
-const x=(e.clientX-r.left)/r.width*900; // Convertit la position horizontale du clic en coordonnées SVG.
-const y=(e.clientY-r.top)/r.height*620; // Convertit la position verticale du clic en coordonnées SVG.
-const lon=MAP_BBOX.minLon+x/900*(MAP_BBOX.maxLon-MAP_BBOX.minLon); // Convertit la position SVG en longitude.
-const lat=MAP_BBOX.maxLat-y/620*(MAP_BBOX.maxLat-MAP_BBOX.minLat); // Convertit la position SVG en latitude.
-finish(lat,lon); // Envoie le point cliqué au calcul de distance et de score.
-}); // Termine l'écouteur de clic.
-$('newBtn').onclick=start; // Relie le bouton Nouvelle manche à la fonction de démarrage.
-$('clearBtn').onclick=()=>{if(confirm('Effacer tout le journal ?')){localStorage.removeItem('geofrance-history');renderHistory();}}; // Efface l'historique après confirmation de l'utilisateur.
-async function loadCities(){ // Charge les communes éligibles depuis l'API officielle.
-renderHistory(); // Affiche immédiatement l'historique déjà enregistré dans le navigateur.
-const metropolitanRegions=['11','24','27','28','32','44','52','53','75','76','84','93','94']; // Liste explicitement les 13 régions de France métropolitaine, Corse comprise.
-try{ // Commence le chargement réseau avec gestion d'erreur.
-const requests=metropolitanRegions.map(codeRegion=>fetch('https://geo.api.gouv.fr/regions/'+codeRegion+'/communes?fields=nom,code,codeDepartement,population,centre&format=json&geometry=centre',{cache:'no-store'})); // Prépare une requête par région afin d'éviter le paramètre populationMin non garanti par l'API.
-const responses=await Promise.all(requests); // Attend que les 13 requêtes régionales soient terminées.
-if(responses.some(response=>!response.ok))throw new Error('Une région n’a pas pu être chargée.'); // Bascule vers la liste de secours si une requête échoue.
-const regionalLists=await Promise.all(responses.map(response=>response.json())); // Convertit chaque réponse JSON en tableau de communes.
-const data=regionalLists.flat(); // Fusionne les 13 tableaux régionaux en une seule liste.
-cities=data.filter(x=>Number(x.population)>10000&&x.centre?.coordinates&&isMetropole(x)).map(x=>({name:x.nom,lat:Number(x.centre.coordinates[1]),lon:Number(x.centre.coordinates[0])})); // Garde uniquement les communes de plus de 10 000 habitants avec des coordonnées valides en métropole.
-if(!cities.length)throw new Error('Aucune ville éligible reçue.'); // Empêche l'application de démarrer avec une liste vide.
-$('dataStatus').textContent=cities.length+' villes métropolitaines > 10 000 hab.'; // Affiche le nombre réel de villes disponibles.
-$('status').textContent='Liste chargée depuis les 13 régions métropolitaines : France métropolitaine + Corse uniquement.'; // Confirme la source et le périmètre géographique.
-}catch(e){ // Commence le mode de secours si l'API est inaccessible ou renvoie une liste vide.
-cities=FALLBACK.map(x=>({name:x[0],lat:x[1],lon:x[2]})); // Utilise la liste locale de villes métropolitaines pour garantir que le jeu reste jouable.
-$('dataStatus').textContent='Mode secours : '+cities.length+' villes métropolitaines'; // Signale clairement que la liste locale est utilisée.
-$('status').textContent='API indisponible : liste locale métropolitaine utilisée.'; // Explique pourquoi la liste complète n'est pas disponible.
-} // Termine le chargement réseau ou le mode secours.
-start(); // Lance automatiquement une première manche dès qu'une liste non vide est disponible.
-} // Termine la fonction de chargement des villes.
-loadMapGeometry(); // Lance le chargement de la cartographie détaillée.
-loadCities(); // Lance le chargement des villes éligibles.
-</script> <!-- Ferme le code JavaScript de l'application. -->
-</body> <!-- Ferme le contenu visible. -->
-</html> <!-- Ferme le document HTML. -->
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Boussole — Le jeu des villes de France</title>
+
+<!-- Préconnexion à Google Fonts pour accélérer le chargement des polices -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<!-- Import des 3 polices utilisées : Playfair Display (titres), Lora (texte), IBM Plex Mono (chiffres/données) -->
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Lora:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  /* ===== Palette de couleurs déclarée en variables CSS, façon "atlas ancien" ===== */
+  :root{
+    --ink:#141d33;            /* bleu encre très sombre : fond général de la page */
+    --ink-panel:#1d2a4a;      /* bleu encre un peu plus clair : fond des cartes/panneaux */
+    --ink-panel-2:#243258;    /* encore un ton plus clair : lignes de l'historique */
+    --parchment:#f1e7cf;      /* couleur "parchemin" : texte clair et fond de la carte */
+    --parchment-dim:#e4d6b3;  /* parchemin atténué (non utilisé activement, réservé) */
+    --parchment-line:#cdb98a; /* couleur des lignes de graticule sur la carte */
+    --brass:#c9a227;          /* couleur laiton : accents, boutons, bordures */
+    --brass-dim:#9c7d20;      /* laiton plus sombre : bordures secondaires */
+    --crimson:#a6321f;        /* rouge sombre : position réelle de la ville, mauvais score */
+    --sage:#5c8a63;           /* vert sauge : bon score */
+    --ink-text:#efe6d3;       /* texte clair par défaut sur fond sombre */
+    --ink-text-dim:#b9c0d6;   /* texte secondaire, un peu estompé */
+  }
+
+  /* Réinitialisation basique : on inclut la bordure/padding dans la largeur déclarée */
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;} /* on retire les marges par défaut du navigateur */
+
+  body{
+    /* Fond en dégrégé radial pour un effet "vignette" façon carte ancienne */
+    background:radial-gradient(ellipse at 50% -10%, #1d2b4d 0%, var(--ink) 55%, #0d1424 100%);
+    color:var(--ink-text);             /* couleur de texte par défaut */
+    font-family:'Lora',serif;          /* police de corps de texte */
+    min-height:100vh;                  /* la page occupe au moins toute la hauteur d'écran */
+    display:flex;                      /* on centre le contenu horizontalement */
+    justify-content:center;
+    padding:28px 16px 60px;            /* marge intérieure autour du contenu */
+  }
+
+  .app{
+    width:100%;
+    max-width:1180px; /* largeur maximale du contenu pour rester lisible sur grand écran */
+  }
+
+  /* ===== En-tête (titre + statistiques de la partie) ===== */
+  header{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between; /* titre à gauche, stats à droite */
+    flex-wrap:wrap;                /* passe à la ligne sur petit écran */
+    gap:8px;
+    margin-bottom:22px;
+    border-bottom:1px solid rgba(201,162,39,0.35); /* liseré laiton sous l'en-tête */
+    padding-bottom:14px;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:12px; /* espace entre le logo et le titre */
+  }
+  .brand-mark{
+    width:34px;height:34px;flex-shrink:0; /* taille fixe du petit logo boussole */
+  }
+  h1{
+    font-family:'Playfair Display',serif;
+    font-weight:700;
+    font-size:1.7rem;
+    letter-spacing:0.5px;
+    margin:0;
+    color:var(--parchment);
+  }
+  .tag{
+    /* sous-titre façon étiquette de carte marine */
+    font-family:'IBM Plex Mono',monospace;
+    font-size:0.72rem;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--brass);
+  }
+  .stats{
+    display:flex;
+    gap:22px; /* espace entre les 3 statistiques (manches / moyenne / meilleur score) */
+    font-family:'IBM Plex Mono',monospace;
+    font-size:0.78rem;
+    color:var(--ink-text-dim);
+  }
+  .stats b{
+    color:var(--parchment);
+    font-size:1rem;
+    display:block; /* le chiffre est au-dessus du libellé */
+  }
+  .stats span{
+    display:block;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    font-size:0.62rem;
+    margin-top:2px;
+    color:var(--brass-dim);
+  }
+
+  /* ===== Mise en page principale : carte à gauche, panneau à droite ===== */
+  main{
+    display:grid;
+    grid-template-columns:1fr 320px; /* carte flexible + colonne fixe de 320px */
+    gap:22px;
+  }
+  @media (max-width:880px){
+    /* Sur petit écran, on empile la carte et le panneau au lieu de les mettre côte à côte */
+    main{grid-template-columns:1fr;}
+  }
+
+  .map-wrap{
+    position:relative; /* nécessaire pour positionner la boussole en absolu par-dessus */
+    background:var(--ink-panel);
+    border:1px solid rgba(201,162,39,0.3);
+    border-radius:6px;
+    padding:14px;
+  }
+  #mapSvg{
+    width:100%;
+    height:auto;       /* la carte garde ses proportions en s'adaptant à la largeur */
+    display:block;
+    cursor:crosshair;  /* le curseur en croix indique qu'on peut cliquer pour viser */
+    border-radius:3px;
+  }
+  .compass{
+    /* petite boussole décorative en haut à droite de la carte */
+    position:absolute;
+    top:26px;
+    right:26px;
+    width:70px;
+    height:70px;
+    opacity:0.85;
+    pointer-events:none; /* elle ne doit pas intercepter les clics destinés à la carte */
+  }
+
+  .panel{
+    display:flex;
+    flex-direction:column;
+    gap:16px; /* espace vertical entre les 3 cartes du panneau de droite */
+  }
+  .card{
+    background:var(--ink-panel);
+    border:1px solid rgba(201,162,39,0.28);
+    border-radius:6px;
+    padding:18px 20px;
+  }
+  .eyebrow{
+    /* petit libellé en majuscules au-dessus de chaque bloc ("Ville à situer", "Résultat"...) */
+    font-family:'IBM Plex Mono',monospace;
+    font-size:0.68rem;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--brass);
+    margin:0 0 8px;
+  }
+  .target-city{
+    /* nom de la ville à retrouver, en gros et en italique */
+    font-family:'Playfair Display',serif;
+    font-style:italic;
+    font-weight:600;
+    font-size:2rem;
+    color:var(--parchment);
+    margin:0 0 6px;
+    line-height:1.15;
+  }
+  .instruction{
+    font-size:0.92rem;
+    color:var(--ink-text-dim);
+    margin:0;
+  }
+
+  .result-row{
+    /* une ligne "libellé : valeur" dans le bloc résultat (distance, ville...) */
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    padding:9px 0;
+    border-bottom:1px dashed rgba(201,162,39,0.25); /* séparation pointillée façon carnet */
+    font-family:'IBM Plex Mono',monospace;
+    font-size:0.85rem;
+  }
+  .result-row:last-child{border-bottom:none;} /* pas de ligne après la dernière rangée */
+  .result-row .label{color:var(--ink-text-dim);letter-spacing:0.5px;}
+  .result-row .value{color:var(--parchment);font-weight:600;}
+
+  .score-big{
+    /* affichage du score /20 en très grand, centré */
+    font-family:'Playfair Display',serif;
+    font-weight:700;
+    font-size:3.1rem;
+    text-align:center;
+    margin:6px 0 2px;
+    line-height:1;
+  }
+  .score-sub{
+    text-align:center;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:0.7rem;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--ink-text-dim);
+    margin-bottom:6px;
+  }
+  .gauge-wrap{display:flex;justify-content:center;margin:6px 0 10px;}
+
+  button{
+    /* style commun à tous les boutons (bouton principal "laiton plein") */
+    font-family:'IBM Plex Mono',monospace;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    font-size:0.78rem;
+    background:var(--brass);
+    color:#231a06;
+    border:none;
+    padding:12px 18px;
+    border-radius:4px;
+    cursor:pointer;
+    width:100%;
+    font-weight:600;
+    transition:transform .12s ease, background .12s ease; /* petite animation au clic/survol */
+  }
+  button:hover{background:#ddb232;} /* laiton plus clair au survol */
+  button:active{transform:scale(0.98);} /* léger enfoncement visuel au clic */
+  button.secondary{
+    /* variante "contour" pour le bouton secondaire (Recommencer la partie) */
+    background:transparent;
+    color:var(--brass);
+    border:1px solid var(--brass-dim);
+  }
+  button.secondary:hover{background:rgba(201,162,39,0.1);}
+
+  .history{
+    /* liste défilante des manches jouées */
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    max-height:210px;
+    overflow-y:auto; /* scroll vertical si la liste dépasse la hauteur max */
+    padding-right:4px;
+  }
+  .history::-webkit-scrollbar{width:6px;}
+  .history::-webkit-scrollbar-thumb{background:rgba(201,162,39,0.35);border-radius:3px;}
+  .history-row{
+    display:flex;
+    justify-content:space-between;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:0.76rem;
+    padding:5px 8px;
+    background:var(--ink-panel-2);
+    border-radius:3px;
+  }
+  .history-row .hcity{color:var(--parchment);}
+  .history-row .hscore{color:var(--brass);font-weight:600;}
+
+  .legend{
+    /* légende sous la carte expliquant les 3 couleurs de points */
+    display:flex;
+    gap:16px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:0.68rem;
+    color:var(--ink-text-dim);
+    margin-top:10px;
+    letter-spacing:0.5px;
+  }
+  .legend .dot{
+    display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;
+  }
+
+  .empty-state{
+    /* message affiché tant qu'aucune manche n'a été jouée */
+    color:var(--ink-text-dim);
+    font-size:0.85rem;
+    text-align:center;
+    padding:16px 4px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== En-tête : logo, titre, et statistiques cumulées de la partie ===== -->
+  <header>
+    <div class="brand">
+      <!-- Logo "boussole" dessiné en SVG (cercle + aiguille en losange) -->
+      <svg class="brand-mark" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="46" fill="none" stroke="#c9a227" stroke-width="3"/>
+        <circle cx="50" cy="50" r="3" fill="#c9a227"/>
+        <polygon points="50,10 56,50 50,90 44,50" fill="#c9a227"/>
+        <polygon points="10,50 50,44 90,50 50,56" fill="#efe6d3" opacity="0.55"/>
+      </svg>
+      <div>
+        <h1>Boussole</h1>
+        <p class="tag">Repérez les villes de France</p>
+      </div>
+    </div>
+    <!-- Ces 3 nombres sont mis à jour par la fonction JS renderStats() -->
+    <div class="stats">
+      <div><b id="statRounds">0</b><span>Manches</span></div>
+      <div><b id="statAvg">—</b><span>Moyenne / 20</span></div>
+      <div><b id="statBest">—</b><span>Meilleur score</span></div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===== Colonne de gauche : la carte interactive ===== -->
+    <div class="map-wrap">
+      <!-- Le contenu de ce <svg> (contour de la France, marqueurs...) est généré entièrement en JavaScript -->
+      <svg id="mapSvg" viewBox="0 0 720 780" xmlns="http://www.w3.org/2000/svg"></svg>
+
+      <!-- Boussole décorative, purement visuelle -->
+      <svg class="compass" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="45" fill="none" stroke="#c9a227" stroke-width="1.5" opacity="0.8"/>
+        <polygon points="50,8 56,50 50,92 44,50" fill="#c9a227" opacity="0.85"/>
+        <polygon points="8,50 50,44 92,50 50,56" fill="#c9a227" opacity="0.4"/>
+        <text x="50" y="20" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#c9a227">N</text>
+      </svg>
+
+      <!-- Légende des couleurs utilisées sur la carte -->
+      <div class="legend">
+        <span><span class="dot" style="background:#c9a227"></span>Ville à trouver</span>
+        <span><span class="dot" style="background:#efe6d3"></span>Votre clic</span>
+        <span><span class="dot" style="background:#a6321f"></span>Position réelle</span>
+      </div>
+    </div>
+
+    <!-- ===== Colonne de droite : ville à trouver / résultat / historique ===== -->
+    <div class="panel">
+
+      <!-- Bloc "ville à situer" : affiche le nom de la ville tirée au sort -->
+      <div class="card" id="targetCard">
+        <p class="eyebrow">Ville à situer</p>
+        <p class="target-city" id="targetCity">Chargement…</p>
+        <p class="instruction" id="instruction">Cliquez à l'endroit de la carte où vous pensez que se trouve cette ville.</p>
+      </div>
+
+      <!-- Bloc "résultat" : masqué par défaut (style="display:none"), affiché après un clic -->
+      <div class="card" id="resultCard" style="display:none;">
+        <p class="eyebrow">Résultat</p>
+        <div class="score-big" id="scoreBig">—</div>
+        <p class="score-sub">sur 20 points</p>
+        <!-- Jauge en arc de cercle façon cadran, dessinée dynamiquement par drawGauge() -->
+        <div class="gauge-wrap">
+          <svg width="180" height="100" viewBox="0 0 180 100" id="gaugeSvg"></svg>
+        </div>
+        <div class="result-row"><span class="label">Distance</span><span class="value" id="resultDistance">—</span></div>
+        <div class="result-row"><span class="label">Ville</span><span class="value" id="resultCity">—</span></div>
+        <button id="nextBtn" style="margin-top:14px;">Ville suivante →</button>
+      </div>
+
+      <!-- Bloc "journal de bord" : historique des manches jouées -->
+      <div class="card">
+        <p class="eyebrow">Journal de bord</p>
+        <div class="history" id="history">
+          <p class="empty-state">Vos parties apparaîtront ici.</p>
+        </div>
+        <button class="secondary" id="resetBtn" style="margin-top:12px;">Recommencer la partie</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ===================================================================================
+   DONNÉES DES VILLES
+   Chaque entrée est un tableau [nom, latitude, longitude].
+   Villes de France métropolitaine (+ 2 villes corses) de plus de 10 000 habitants.
+   =================================================================================== */
+const CITIES = [
+["Paris",48.8566,2.3522],["Marseille",43.2965,5.3698],["Lyon",45.7640,4.8357],
+["Toulouse",43.6047,1.4442],["Nice",43.7102,7.2620],["Nantes",47.2184,-1.5536],
+["Montpellier",43.6108,3.8767],["Strasbourg",48.5734,7.7521],["Bordeaux",44.8378,-0.5792],
+["Lille",50.6292,3.0573],["Rennes",48.1173,-1.6778],["Reims",49.2583,4.0317],
+["Le Havre",49.4944,0.1079],["Saint-Étienne",45.4397,4.3872],["Toulon",43.1242,5.9280],
+["Grenoble",45.1885,5.7245],["Dijon",47.3220,5.0415],["Angers",47.4784,-0.5632],
+["Nîmes",43.8367,4.3601],["Villeurbanne",45.7667,4.8800],["Le Mans",48.0061,0.1996],
+["Aix-en-Provence",43.5297,5.4474],["Clermont-Ferrand",45.7772,3.0870],["Brest",48.3904,-4.4861],
+["Tours",47.3941,0.6848],["Limoges",45.8336,1.2611],["Amiens",49.8942,2.2957],
+["Perpignan",42.6887,2.8948],["Metz",49.1193,6.1757],["Besançon",47.2378,6.0241],
+["Boulogne-Billancourt",48.8352,2.2419],["Orléans",47.9029,1.9039],["Mulhouse",47.7508,7.3359],
+["Rouen",49.4431,1.0993],["Caen",49.1829,-0.3707],["Nancy",48.6921,6.1844],
+["Argenteuil",48.9474,2.2482],["Montreuil",48.8638,2.4485],["Roubaix",50.6942,3.1746],
+["Tourcoing",50.7236,3.1608],["Avignon",43.9493,4.8055],["Nanterre",48.8924,2.2072],
+["Poitiers",46.5802,0.3404],["Créteil",48.7904,2.4556],["Versailles",48.8014,2.1301],
+["Colombes",48.9236,2.2544],["Aulnay-sous-Bois",48.9384,2.4933],["Courbevoie",48.8977,2.2564],
+["Rueil-Malmaison",48.8779,2.1802],["Pau",43.2951,-0.3708],["Champigny-sur-Marne",48.8137,2.5147],
+["Antibes",43.5808,7.1239],["La Rochelle",46.1603,-1.1511],["Cannes",43.5528,7.0174],
+["Calais",50.9513,1.8587],["Béziers",43.3442,3.2158],["Colmar",48.0794,7.3585],
+["Drancy",48.9256,2.4453],["Mérignac",44.8333,-0.6500],["Saint-Nazaire",47.2733,-2.2137],
+["Issy-les-Moulineaux",48.8241,2.2700],["Noisy-le-Grand",48.8489,2.5531],["Cergy",49.0367,2.0783],
+["Vénissieux",45.6975,4.8875],["Clichy",48.9042,2.3059],["Chambéry",45.5646,5.9178],
+["Niort",46.3235,-0.4587],["Antony",48.7539,2.2975],["Villeneuve-d'Ascq",50.6277,3.1447],
+["Sarcelles",48.9964,2.3778],["Bourges",47.0810,2.3987],["Levallois-Perret",48.8934,2.2871],
+["Troyes",48.2973,4.0744],["Montauban",44.0181,1.3536],["Chalon-sur-Saône",46.7806,4.8531],
+["Neuilly-sur-Seine",48.8846,2.2698],["Vitry-sur-Seine",48.7876,2.3930],["Sartrouville",48.9367,2.1608],
+["Beauvais",49.4295,2.0808],["Évry-Courcouronnes",48.6289,2.4297],["Vannes",47.6587,-2.7603],
+["Chartres",48.4470,1.4893],["Meaux",48.9602,2.8783],["Saint-Malo",48.6494,-2.0257],
+["Épinal",48.1738,6.4499],["Charleville-Mézières",49.7716,4.7196],["Cholet",47.0605,-0.8788],
+["Blois",47.5861,1.3359],["Albi",43.9298,2.1480],["Douai",50.3714,3.0797],
+["Laval",48.0733,-0.7708],["Arles",43.6767,4.6278],["Dunkerque",51.0343,2.3767],
+["Compiègne",49.4180,2.8260],["La Roche-sur-Yon",46.6705,-1.4269],["Angoulême",45.6484,0.1563],
+["Auxerre",47.7982,3.5731],["Annecy",45.8992,6.1294],["Valence",44.9334,4.8924],
+["Carcassonne",43.2130,2.3491],["Agen",44.2049,0.6212],["Périgueux",45.1847,0.7214],
+["Vichy",46.1276,3.4260],["Lourdes",43.0942,-0.0450],["Biarritz",43.4832,-1.5586],
+["Menton",43.7754,7.5019],["Narbonne",43.1839,3.0040],["Foix",42.9648,1.6053],
+["Briançon",44.8961,6.6431],["Gap",44.5594,6.0798],["Digne-les-Bains",44.0918,6.2356],
+["Mont-de-Marsan",43.8905,-0.4995],["Tarbes",43.2333,0.0782],["Rodez",44.3495,2.5738],
+["Cahors",44.4478,1.4409],["Mende",44.5178,3.5000],["Aurillac",44.9256,2.4442],
+["Le Puy-en-Velay",45.0430,3.8850],["Privas",44.7350,4.5987],["Guéret",46.1667,1.8667],
+["Moulins",46.5666,3.3327],["Nevers",46.9896,3.1614],["Chaumont",48.1113,5.1400],
+["Bar-le-Duc",48.7706,5.1613],["Verdun",49.1593,5.3835],["Saint-Lô",49.1147,-1.0917],
+["Alençon",48.4326,0.0908],["Évreux",49.0269,1.1509],["Cambrai",50.1747,3.2358],
+["Arras",50.2910,2.7776],["Saint-Omer",50.7517,2.2600],["Soissons",49.3813,3.3236],
+["Vesoul",47.6167,6.1500],["Lons-le-Saunier",46.6739,5.5544],["Belfort",47.6379,6.8629],
+["Thionville",49.3579,6.1673],["Forbach",49.1897,6.8958],["Sète",43.4028,3.6967],
+["Draguignan",43.5375,6.4650],["Fréjus",43.4331,6.7368],["Salon-de-Provence",43.6403,5.0972],
+["Martigues",43.4054,5.0473],["Aubagne",43.2930,5.5701],["Istres",43.5136,4.9877],
+["Bourg-en-Bresse",46.2050,5.2264],["Roanne",46.0333,4.0667],["Villefranche-sur-Saône",45.9836,4.7169],
+["Chalon-en-Champagne",48.9560,4.3626],["Épernay",49.0428,3.9542],["Château-Thierry",49.0473,3.4020],
+["Saint-Quentin",49.8489,3.2870],
+["Ajaccio",41.9192,8.7386],["Bastia",42.7028,9.4508]
+];
+// Retire les doublons éventuels (au cas où une ville apparaîtrait deux fois dans la liste)
+const seen = new Set();
+const CITY_LIST = CITIES.filter(c => { if(seen.has(c[0])) return false; seen.add(c[0]); return true; });
+
+/* ===================================================================================
+   PROJECTION GÉOGRAPHIQUE (longitude/latitude) -> COORDONNÉES ÉCRAN (x,y du SVG)
+   On utilise une projection équirectangulaire corrigée par le cosinus de la latitude
+   moyenne, ce qui évite que la France paraisse "écrasée" ou "étirée" horizontalement.
+   Les fonctions project() et unproject() sont l'exacte réciproque l'une de l'autre :
+   c'est ce qui garantit que le score calculé après un clic est fiable, indépendamment
+   du tracé visuel dessiné sur la carte.
+   =================================================================================== */
+const VBW = 720, VBH = 780, PAD = 34;              // largeur/hauteur du viewBox SVG + marge intérieure
+// Boîte englobante (en degrés) qui couvre la France métropolitaine ET la Corse
+const lonMin=-5.3, lonMax=9.7, latMin=41.2, latMax=51.3;
+const latRef = 46.2;                                // latitude de référence utilisée pour la correction cos()
+const cosLat0 = Math.cos(latRef*Math.PI/180);       // facteur de compression horizontale des longitudes
+const geoW = (lonMax-lonMin)*cosLat0;               // "largeur géographique" corrigée de la zone à afficher
+const geoH = (latMax-latMin);                       // "hauteur géographique" de la zone à afficher
+const scale = Math.min((VBW-2*PAD)/geoW, (VBH-2*PAD)/geoH); // échelle commune (pixels par degré) qui fait tenir toute la zone
+const mapW = geoW*scale, mapH = geoH*scale;         // dimensions finales de la carte dessinée, en pixels
+const offX = (VBW-mapW)/2, offY = (VBH-mapH)/2;     // décalages pour centrer la carte dans le viewBox
+
+// Convertit une coordonnée géographique (longitude, latitude) en position (x,y) sur l'écran
+function project(lon,lat){
+  return {
+    x: offX + (lon-lonMin)*cosLat0*scale,
+    y: offY + (latMax-lat)*scale   // on inverse l'axe Y car en SVG, y augmente vers le bas
+  };
+}
+// Fait l'inverse : convertit une position écran (x,y) en coordonnée géographique (lon,lat)
+function unproject(x,y){
+  return {
+    lon: (x-offX)/(scale*cosLat0) + lonMin,
+    lat: latMax - (y-offY)/scale
+  };
+}
+
+/* ===================================================================================
+   CONTOUR RÉEL DE LA FRANCE (issu d'un fichier GeoJSON officiel : IGN / INSEE, via le
+   projet open-source "france-geojson"). Structure : un tableau de POLYGONES ;
+   chaque polygone est un tableau d'ANNEAUX (le premier anneau est le contour extérieur,
+   les anneaux suivants éventuels sont des trous, ex. l'enclave d'Andorre) ;
+   chaque anneau est une liste de points [longitude, latitude].
+   Cela inclut la France continentale, la Corse, et les îles principales
+   (Ré, Oléron, Belle-Île, Noirmoutier, îles d'Hyères, etc.).
+   =================================================================================== */
+const FRANCE_OUTLINE = [[[[7.13035,47.50303],[7.11106,47.4949],[7.0666,47.49348],[7.02439,47.50421],[6.98592,47.49152],[6.99896,47.4523],[6.97,47.44688],[6.94054,47.43337],[6.93838,47.40602],[6.91757,47.40554],[6.91128,47.38566],[6.8854,47.3746],[6.87937,47.3584],[6.9195,47.35536],[6.99422,47.36306],[7.01212,47.37292],[7.04972,47.36072],[7.06221,47.34416],[7.0462,47.32698],[7.01614,47.3136],[6.99313,47.29555],[6.9429,47.28775],[6.95521,47.24415],[6.94073,47.23184],[6.88243,47.20162],[6.85835,47.16438],[6.80024,47.12879],[6.76378,47.11979],[6.73992,47.10806],[6.74109,47.09106],[6.71784,47.08894],[6.69162,47.06669],[6.71405,47.04912],[6.69966,47.03904],[6.66162,47.02822],[6.63374,46.99841],[6.59319,46.99177],[6.56657,46.98064],[6.51881,46.97086],[6.49669,46.97418],[6.44657,46.93414],[6.43267,46.9286],[6.46458,46.89021],[6.46006,46.85168],[6.44263,46.83235],[6.43483,46.80146],[6.45857,46.7885],[6.42592,46.7548],[6.39507,46.74825],[6.39178,46.73836],[6.3448,46.71187],[6.28533,46.69124],[6.22799,46.64831],[6.17554,46.61414],[6.12734,46.59031],[6.11075,46.57631],[6.13811,46.55766],[6.15645,46.54547],[6.1127,46.50964],[6.09683,46.48121],[6.07393,46.46395],[6.08584,46.441],[6.06401,46.41623],[6.09819,46.40879],[6.16974,46.36794],[6.12127,46.31371],[6.11937,46.29491],[6.10264,46.28506],[6.12425,46.25101],[6.10176,46.23749],[6.08818,46.24681],[6.03313,46.238],[6.00256,46.22091],[5.97844,46.21696],[5.96368,46.19696],[5.99217,46.18662],[5.95606,46.13209],[5.98532,46.14331],[6.04553,46.13991],[6.05204,46.1514],[6.09247,46.15176],[6.12662,46.14046],[6.17507,46.15815],[6.18598,46.17818],[6.23598,46.20655],[6.27737,46.21561],[6.31011,46.2437],[6.30727,46.25544],[6.26763,46.24784],[6.2378,46.27733],[6.24679,46.30207],[6.27702,46.34892],[6.30374,46.36626],[6.34468,46.37001],[6.35696,46.35266],[6.39004,46.34017],[6.41159,46.3584],[6.4685,46.37242],[6.48286,46.39192],[6.51307,46.40479],[6.54518,46.39473],[6.58809,46.40232],[6.63506,46.40577],[6.72287,46.40755],[6.7898,46.39292],[6.80622,46.38037],[6.77062,46.3549],[6.78448,46.3327],[6.82035,46.31438],[6.82998,46.30004],[6.86451,46.28299],[6.85389,46.25376],[6.83993,46.24824],[6.80366,46.20435],[6.81194,46.18338],[6.79204,46.1629],[6.79654,46.13862],[6.81473,46.1297],[6.89838,46.12256],[6.88385,46.0958],[6.89145,46.08449],[6.87263,46.05205],[6.88833,46.04312],[6.92451,46.06519],[6.95151,46.04996],[6.98469,46.00654],[7.00583,46.00055],[7.02272,45.98029],[7.01798,45.96035],[7.0372,45.95472],[7.04389,45.92362],[7.02098,45.91619],[7.00315,45.89783],[7.00536,45.88435],[6.99172,45.8682],[6.95104,45.85954],[6.9396,45.84673],[6.8951,45.8426],[6.87361,45.8455],[6.81889,45.8362],[6.80399,45.81585],[6.81272,45.80802],[6.80252,45.77837],[6.80842,45.72515],[6.84775,45.68938],[6.90651,45.67456],[6.90214,45.66374],[6.93461,45.64709],[6.96668,45.65406],[7.00069,45.6399],[6.98786,45.62484],[6.97785,45.58989],[6.99538,45.57564],[6.99151,45.53128],[7.00531,45.5171],[7.00033,45.50442],[7.04452,45.49724],[7.04585,45.47835],[7.09979,45.46944],[7.11352,45.43419],[7.15224,45.4232],[7.18427,45.40748],[7.16515,45.3834],[7.16166,45.36245],[7.13773,45.35081],[7.13472,45.33124],[7.11362,45.32869],[7.1218,45.29622],[7.13643,45.2808],[7.13775,45.25686],[7.10651,45.23926],[7.06734,45.21008],[7.05118,45.22533],[7.01999,45.21587],[6.96575,45.20795],[6.95419,45.17961],[6.93027,45.17096],[6.89535,45.16846],[6.88411,45.15674],[6.89438,45.13737],[6.84789,45.1272],[6.81227,45.14836],[6.76795,45.15974],[6.73896,45.13683],[6.71129,45.14476],[6.68007,45.14012],[6.67246,45.12441],[6.62999,45.10933],[6.62749,45.10122],[6.66211,45.07164],[6.65883,45.05221],[6.67244,45.02142],[6.72568,45.0215],[6.74342,45.01592],[6.75119,44.99756],[6.73763,44.99149],[6.76347,44.97122],[6.75308,44.94296],[6.75071,44.90565],[6.77118,44.90344],[6.80592,44.87664],[6.86324,44.85061],[6.91377,44.84542],[6.93369,44.86203],[6.97261,44.84623],[7.00677,44.83932],[7.01828,44.81231],[6.99957,44.78944],[7.02475,44.76238],[7.02419,44.74132],[7.04368,44.71814],[7.06579,44.71361],[7.07711,44.68092],[7.05973,44.67996],[7.02373,44.6913],[6.98623,44.68808],[6.95747,44.66982],[6.94834,44.65482],[6.96234,44.62658],[6.94838,44.61745],[6.93273,44.59271],[6.932,44.57272],[6.91321,44.55883],[6.87603,44.55016],[6.85401,44.52913],[6.86567,44.495],[6.88197,44.47726],[6.90634,44.46685],[6.9111,44.45236],[6.93714,44.43887],[6.93708,44.4297],[6.89287,44.42078],[6.89651,44.3743],[6.88743,44.36105],[6.92257,44.35073],[6.92647,44.33475],[6.96053,44.31085],[6.95586,44.29706],[6.99345,44.28089],[6.99713,44.252],[7.00805,44.23643],[7.03884,44.22373],[7.07022,44.23298],[7.11223,44.21734],[7.14105,44.201],[7.15975,44.20621],[7.20339,44.18479],[7.21887,44.16895],[7.23704,44.17434],[7.24857,44.15852],[7.28032,44.14118],[7.34042,44.14565],[7.35848,44.11815],[7.38893,44.12479],[7.4268,44.11756],[7.42993,44.1278],[7.45997,44.12569],[7.50574,44.14365],[7.5568,44.14692],[7.57715,44.15289],[7.61456,44.14967],[7.64506,44.1779],[7.68459,44.17402],[7.67085,44.15374],[7.66715,44.13343],[7.67452,44.11798],[7.71574,44.08277],[7.71408,44.06543],[7.70003,44.04079],[7.66499,44.03067],[7.6702,43.99848],[7.6527,43.97484],[7.61019,43.95514],[7.59685,43.95653],[7.5729,43.93779],[7.55993,43.91445],[7.55922,43.89729],[7.51128,43.88226],[7.4952,43.86229],[7.5183,43.8033],[7.53016,43.78805],[7.49021,43.7672],[7.47592,43.7508],[7.45973,43.76004],[7.41227,43.73439],[7.41324,43.72477],[7.37506,43.71753],[7.36073,43.72228],[7.3376,43.71172],[7.32647,43.69615],[7.29721,43.68614],[7.28517,43.69432],[7.24382,43.68938],[7.22588,43.66226],[7.20646,43.64564],[7.19454,43.65792],[7.15785,43.65385],[7.13927,43.6361],[7.123,43.5883],[7.12175,43.5595],[7.10127,43.57068],[7.06757,43.56164],[7.05594,43.54797],[7.01483,43.55086],[6.9743,43.54608],[6.95217,43.53472],[6.93837,43.51639],[6.95475,43.50472],[6.94707,43.48437],[6.93373,43.48007],[6.92289,43.45174],[6.90514,43.44535],[6.8918,43.42858],[6.857,43.43047],[6.85884,43.4148],[6.82677,43.41737],[6.78276,43.40944],[6.76627,43.42375],[6.7337,43.4056],[6.732,43.38946],[6.71434,43.36791],[6.70996,43.3446],[6.68003,43.3403],[6.66595,43.31822],[6.58387,43.2773],[6.58599,43.26447],[6.6207,43.2642],[6.63985,43.27423],[6.66212,43.26491],[6.67731,43.27879],[6.69714,43.2664],[6.69029,43.25445],[6.66358,43.23804],[6.66978,43.20594],[6.64246,43.18504],[6.62023,43.16071],[6.59193,43.18548],[6.5564,43.18808],[6.4956,43.15115],[6.45941,43.15588],[6.40516,43.149],[6.36872,43.13697],[6.35976,43.1199],[6.36582,43.08894],[6.33251,43.0911],[6.31667,43.10617],[6.27494,43.12074],[6.24125,43.1139],[6.20808,43.11644],[6.18027,43.107],[6.16045,43.08929],[6.15002,43.06126],[6.15707,43.02836],[6.11672,43.03924],[6.13161,43.04801],[6.1259,43.07754],[6.07647,43.08694],[6.03144,43.07747],[6.02347,43.09481],[6.00626,43.10398],[5.94094,43.10776],[5.92063,43.12391],[5.89989,43.11317],[5.91653,43.08566],[5.87198,43.0681],[5.85746,43.04662],[5.82881,43.04936],[5.80456,43.07828],[5.8139,43.10713],[5.77315,43.11761],[5.78101,43.13093],[5.72585,43.13653],[5.71902,43.14727],[5.69488,43.14359],[5.67188,43.17927],[5.65256,43.18731],[5.62417,43.18698],[5.6009,43.16255],[5.56912,43.17529],[5.53132,43.21204],[5.51007,43.19769],[5.4544,43.21064],[5.39105,43.21213],[5.36364,43.20712],[5.34087,43.21464],[5.34835,43.22982],[5.37252,43.24508],[5.36624,43.2693],[5.34569,43.28236],[5.36441,43.31214],[5.32386,43.35694],[5.29647,43.35956],[5.25625,43.33727],[5.22134,43.32836],[5.17748,43.33362],[5.16833,43.32794],[5.03791,43.32903],[5.01904,43.34294],[5.02429,43.35556],[4.97589,43.40225],[4.96771,43.4261],[4.93138,43.43316],[4.90635,43.41974],[4.86426,43.40622],[4.84899,43.37445],[4.87483,43.36049],[4.85505,43.33262],[4.83303,43.32987],[4.78336,43.34719],[4.71774,43.35031],[4.66178,43.34641],[4.5858,43.36007],[4.5628,43.37214],[4.55743,43.38832],[4.5877,43.40071],[4.58204,43.43056],[4.5621,43.44325],[4.51635,43.45472],[4.46527,43.45716],[4.4022,43.44726],[4.38204,43.45227],[4.23028,43.46019],[4.16562,43.47191],[4.1272,43.48945],[4.11691,43.50898],[4.13888,43.53212],[4.10104,43.55437],[4.05614,43.55754],[4.01119,43.55245],[3.96858,43.54002],[3.90713,43.51684],[3.8512,43.48646],[3.79666,43.44104],[3.72492,43.41579],[3.72563,43.40119],[3.69285,43.39286],[3.66216,43.39228],[3.60262,43.35543],[3.55824,43.31887],[3.50976,43.27194],[3.46723,43.27679],[3.43033,43.29021],[3.38691,43.28414],[3.34386,43.2704],[3.26345,43.22887],[3.24056,43.21281],[3.17725,43.16539],[3.1408,43.12877],[3.09288,43.06914],[3.07404,43.03812],[3.04284,42.96015],[3.04047,42.9297],[3.06059,42.91706],[3.04351,42.83815],[3.03927,42.79979],[3.03866,42.73116],[3.03542,42.67825],[3.03708,42.62608],[3.04519,42.59458],[3.04961,42.55014],[3.05712,42.53721],[3.08689,42.52406],[3.10562,42.52559],[3.13812,42.5149],[3.12297,42.50504],[3.13311,42.48125],[3.15301,42.47778],[3.15733,42.45943],[3.17418,42.43559],[3.12083,42.43801],[3.08544,42.42551],[3.04904,42.45555],[3.04076,42.47314],[3.01258,42.46652],[2.98889,42.47383],[2.96899,42.46579],[2.94703,42.4818],[2.92448,42.45839],[2.86352,42.46369],[2.84141,42.45852],[2.81484,42.43879],[2.79924,42.41857],[2.772,42.41236],[2.7532,42.42536],[2.7163,42.42086],[2.67375,42.40452],[2.65564,42.38843],[2.67177,42.34118],[2.6113,42.34681],[2.57782,42.35793],[2.5546,42.35389],[2.54005,42.33376],[2.50031,42.34291],[2.48296,42.33965],[2.46753,42.35892],[2.43346,42.37709],[2.43548,42.38888],[2.34918,42.40675],[2.30695,42.42879],[2.29239,42.42298],[2.25672,42.43844],[2.24668,42.4295],[2.20106,42.41629],[2.15634,42.42343],[2.12887,42.41249],[2.11512,42.38205],[2.08955,42.37372],[2.0836,42.3627],[2.0235,42.35523],[1.98591,42.36205],[1.96054,42.39193],[1.95828,42.42405],[1.94173,42.42967],[1.93531,42.45359],[1.91664,42.44631],[1.88545,42.44929],[1.88143,42.45971],[1.84982,42.46732],[1.84336,42.47714],[1.80307,42.48955],[1.76326,42.48684],[1.73122,42.49274],[1.7263,42.5174],[1.73593,42.55052],[1.7548,42.56487],[1.78613,42.57362],[1.77316,42.58068],[1.72592,42.59037],[1.73796,42.61131],[1.6836,42.62486],[1.66203,42.61948],[1.63716,42.6303],[1.60635,42.62746],[1.58568,42.63357],[1.56239,42.65348],[1.54925,42.65578],[1.50141,42.64516],[1.4801,42.65139],[1.46947,42.62848],[1.47727,42.61497],[1.45571,42.60205],[1.44015,42.60351],[1.42019,42.62607],[1.414,42.65485],[1.38773,42.67099],[1.3896,42.68508],[1.3544,42.69949],[1.35794,42.71551],[1.32503,42.7239],[1.27783,42.71387],[1.25253,42.71565],[1.22833,42.72744],[1.21716,42.72048],[1.16185,42.71105],[1.13331,42.72902],[1.12808,42.75538],[1.10698,42.77229],[1.07062,42.78247],[0.98311,42.78707],[0.95989,42.80564],[0.92357,42.79038],[0.85831,42.82572],[0.80148,42.84048],[0.7865,42.83596],[0.73772,42.84873],[0.70838,42.8614],[0.65901,42.83853],[0.66986,42.82438],[0.67059,42.80476],[0.64454,42.78308],[0.65032,42.76417],[0.68226,42.70897],[0.67057,42.6899],[0.60765,42.69906],[0.58683,42.695],[0.52961,42.70268],[0.51852,42.69188],[0.47775,42.69999],[0.43565,42.69037],[0.40212,42.69649],[0.39263,42.71312],[0.35963,42.72339],[0.32623,42.70524],[0.3208,42.68313],[0.29282,42.67492],[0.26575,42.69585],[0.26014,42.7155],[0.22668,42.71736],[0.20599,42.7293],[0.17574,42.73677],[0.16042,42.72443],[0.13657,42.72233],[0.11125,42.71021],[0.09042,42.71713],[0.04595,42.69678],[0.02459,42.70246],[-0.01064,42.68439],[-0.05981,42.69343],[-0.06884,42.7179],[-0.10244,42.72159],[-0.15973,42.7974],[-0.17849,42.78536],[-0.23844,42.80817],[-0.27668,42.83547],[-0.31344,42.84938],[-0.32148,42.83716],[-0.34754,42.83591],[-0.36798,42.81384],[-0.3926,42.79956],[-0.40924,42.80775],[-0.44431,42.79644],[-0.50965,42.82539],[-0.52482,42.8117],[-0.52288,42.79905],[-0.54381,42.79316],[-0.5512,42.77752],[-0.5706,42.78291],[-0.56886,42.80682],[-0.59274,42.80323],[-0.60363,42.83262],[-0.64886,42.8552],[-0.67865,42.88435],[-0.69899,42.87966],[-0.7253,42.89132],[-0.73499,42.91218],[-0.72507,42.92303],[-0.75164,42.96694],[-0.78781,42.96422],[-0.81002,42.95143],[-0.86503,42.95078],[-0.89973,42.96194],[-0.94645,42.95406],[-1.00051,42.97795],[-1.00644,42.98899],[-1.08306,43.00168],[-1.11303,43.02238],[-1.13345,43.01037],[-1.1669,43.03558],[-1.18072,43.03253],[-1.22867,43.05516],[-1.24719,43.04242],[-1.26429,43.04457],[-1.28353,43.06129],[-1.30855,43.06868],[-1.29867,43.09328],[-1.28022,43.11822],[-1.32202,43.11234],[-1.34617,43.09115],[-1.34092,43.08017],[-1.35475,43.02847],[-1.44122,43.04631],[-1.47174,43.08109],[-1.47087,43.09171],[-1.41549,43.12746],[-1.41602,43.14974],[-1.40344,43.15976],[-1.40202,43.17787],[-1.38449,43.19125],[-1.38266,43.25303],[-1.41321,43.27342],[-1.43885,43.26652],[-1.49542,43.28273],[-1.50532,43.29278],[-1.56472,43.28791],[-1.55815,43.27693],[-1.5777,43.25064],[-1.60867,43.25191],[-1.63037,43.28445],[-1.6226,43.30062],[-1.66714,43.31446],[-1.69415,43.31228],[-1.72975,43.29568],[-1.75771,43.34401],[-1.78713,43.35137],[-1.78897,43.37406],[-1.76202,43.37589],[-1.63911,43.40836],[-1.60145,43.43329],[-1.563,43.48473],[-1.54807,43.49597],[-1.52487,43.5297],[-1.49192,43.57232],[-1.46002,43.6203],[-1.44241,43.66441],[-1.4365,43.71057],[-1.41023,43.80325],[-1.37535,43.91229],[-1.33767,44.05416],[-1.31598,44.13004],[-1.27754,44.31924],[-1.25389,44.4676],[-1.25173,44.51486],[-1.25861,44.54713],[-1.2274,44.57575],[-1.20351,44.62271],[-1.20416,44.63999],[-1.19154,44.66073],[-1.16176,44.66338],[-1.14077,44.64722],[-1.08079,44.6406],[-1.06601,44.64689],[-1.01679,44.64937],[-1.02477,44.67595],[-1.05601,44.70798],[-1.10667,44.74265],[-1.11724,44.744],[-1.16581,44.77528],[-1.18001,44.7581],[-1.17381,44.74536],[-1.22059,44.70942],[-1.23783,44.68047],[-1.2462,44.64186],[-1.26205,44.6322],[-1.25173,44.71202],[-1.22458,44.85383],[-1.20412,44.98978],[-1.19023,45.10761],[-1.16234,45.29787],[-1.15888,45.35759],[-1.16055,45.41069],[-1.15106,45.4416],[-1.15704,45.47037],[-1.13642,45.511],[-1.10029,45.54165],[-1.0912,45.56241],[-1.06087,45.55969],[-1.03996,45.53625],[-1.03943,45.51187],[-1.00526,45.49288],[-0.97415,45.46338],[-0.93392,45.44355],[-0.89754,45.41392],[-0.83809,45.37799],[-0.80386,45.34838],[-0.76771,45.28967],[-0.7511,45.24811],[-0.74159,45.18951],[-0.68272,45.07869],[-0.65318,45.04997],[-0.60855,45.0154],[-0.59067,45.04195],[-0.63594,45.0743],[-0.6522,45.10763],[-0.66777,45.12667],[-0.66995,45.16929],[-0.68821,45.21938],[-0.70374,45.28364],[-0.7188,45.32742],[-0.73433,45.36884],[-0.75624,45.40605],[-0.80169,45.45953],[-0.84755,45.49882],[-0.93232,45.5479],[-0.96288,45.55685],[-0.993,45.57718],[-0.99365,45.59759],[-1.00963,45.61143],[-1.04886,45.6203],[-1.0794,45.63891],[-1.11585,45.64698],[-1.15729,45.67181],[-1.20932,45.6967],[-1.23723,45.7059],[-1.24257,45.78157],[-1.20896,45.79575],[-1.192,45.78937],[-1.13209,45.80493],[-1.15674,45.84305],[-1.15319,45.86236],[-1.12508,45.85724],[-1.10089,45.87221],[-1.07379,45.91423],[-1.07686,45.9367],[-1.06432,45.94991],[-1.09895,45.99051],[-1.06308,45.99443],[-1.05269,46.01118],[-1.06595,46.04982],[-1.08884,46.05395],[-1.10073,46.0938],[-1.11505,46.10232],[-1.1291,46.12697],[-1.17293,46.13929],[-1.17839,46.15321],[-1.20693,46.14576],[-1.22388,46.16595],[-1.19933,46.19432],[-1.199,46.21325],[-1.17135,46.22406],[-1.14284,46.24398],[-1.14039,46.25402],[-1.11116,46.26134],[-1.1294,46.31028],[-1.16718,46.31969],[-1.20217,46.31599],[-1.19551,46.30048],[-1.20638,46.28885],[-1.20739,46.26657],[-1.28177,46.30997],[-1.34444,46.34195],[-1.36674,46.34861],[-1.40098,46.3405],[-1.42842,46.34713],[-1.46594,46.34236],[-1.4878,46.38139],[-1.50215,46.39735],[-1.53401,46.40888],[-1.54908,46.40548],[-1.6113,46.41342],[-1.70829,46.45088],[-1.7559,46.47487],[-1.77714,46.49276],[-1.81367,46.49535],[-1.82131,46.52372],[-1.85602,46.60858],[-1.89067,46.63469],[-1.94084,46.69107],[-1.96541,46.692],[-1.98267,46.72031],[-2.07195,46.78281],[-2.14103,46.81775],[-2.15503,46.88965],[-2.12224,46.89126],[-2.10345,46.92099],[-2.05823,46.95094],[-2.02933,47.00863],[-1.98041,47.02891],[-2.00472,47.06146],[-2.0326,47.07352],[-2.05347,47.09412],[-2.11409,47.10989],[-2.15559,47.11283],[-2.17767,47.12206],[-2.21447,47.1239],[-2.22682,47.13094],[-2.22613,47.15227],[-2.16706,47.16618],[-2.15837,47.20905],[-2.18055,47.23299],[-2.17054,47.23975],[-2.16999,47.26848],[-2.18736,47.28062],[-2.24537,47.25599],[-2.26989,47.23957],[-2.30164,47.2364],[-2.3396,47.25519],[-2.36975,47.27743],[-2.39838,47.28145],[-2.44197,47.26058],[-2.45552,47.26814],[-2.5139,47.28462],[-2.50291,47.32875],[-2.52116,47.35881],[-2.55894,47.37457],[-2.5341,47.38297],[-2.48389,47.41242],[-2.45086,47.42533],[-2.45849,47.44812],[-2.47947,47.44311],[-2.49874,47.45724],[-2.48957,47.47432],[-2.50152,47.48959],[-2.44122,47.49624],[-2.46615,47.5117],[-2.51773,47.52638],[-2.54394,47.52304],[-2.55282,47.51258],[-2.60352,47.51629],[-2.60369,47.53098],[-2.65232,47.53948],[-2.65185,47.52919],[-2.68127,47.49583],[-2.71551,47.50556],[-2.78391,47.49417],[-2.79536,47.48606],[-2.84947,47.49872],[-2.84757,47.51207],[-2.87523,47.53436],[-2.91323,47.54301],[-2.90931,47.55995],[-2.88265,47.56274],[-2.86212,47.54108],[-2.81889,47.54731],[-2.80532,47.55465],[-2.76237,47.53645],[-2.73421,47.55206],[-2.71543,47.57654],[-2.71443,47.59299],[-2.75759,47.61288],[-2.75453,47.63594],[-2.79519,47.61952],[-2.83127,47.61398],[-2.85115,47.61902],[-2.88831,47.60372],[-2.89412,47.58192],[-2.93705,47.59652],[-2.95066,47.5793],[-3.00469,47.56647],[-3.02647,47.58395],[-3.09488,47.56469],[-3.12326,47.56951],[-3.13323,47.53244],[-3.1169,47.49616],[-3.0945,47.48241],[-3.12939,47.47382],[-3.15177,47.50387],[-3.15206,47.52789],[-3.13458,47.54882],[-3.13975,47.5796],[-3.15838,47.60698],[-3.19373,47.62194],[-3.20975,47.64069],[-3.20813,47.66343],[-3.1905,47.68254],[-3.1666,47.68043],[-3.12806,47.70555],[-3.12596,47.72346],[-3.15942,47.73739],[-3.17634,47.73469],[-3.17371,47.70196],[-3.21755,47.66731],[-3.21497,47.64522],[-3.2709,47.67887],[-3.28786,47.70096],[-3.34091,47.7087],[-3.34887,47.72864],[-3.38711,47.70189],[-3.43044,47.70321],[-3.45276,47.69534],[-3.49835,47.72943],[-3.52096,47.75767],[-3.52993,47.78246],[-3.51738,47.80504],[-3.53592,47.81644],[-3.53829,47.83602],[-3.523,47.84915],[-3.53965,47.83618],[-3.54258,47.82151],[-3.52292,47.80224],[-3.53863,47.76264],[-3.56411,47.76861],[-3.61733,47.76951],[-3.66683,47.78067],[-3.68084,47.77679],[-3.73596,47.80568],[-3.76203,47.79057],[-3.80059,47.78763],[-3.8207,47.79704],[-3.85106,47.79595],[-3.90146,47.83811],[-3.93523,47.88272],[-3.97929,47.90506],[-3.98924,47.88124],[-3.97791,47.85371],[-4.0414,47.8456],[-4.07158,47.86393],[-4.12605,47.86417],[-4.16356,47.84919],[-4.17511,47.87597],[-4.19713,47.86102],[-4.17943,47.83927],[-4.1594,47.83182],[-4.18301,47.80054],[-4.21659,47.79314],[-4.26923,47.79098],[-4.29854,47.80046],[-4.36241,47.79574],[-4.37925,47.82205],[-4.34981,47.83079],[-4.35026,47.85721],[-4.36749,47.89502],[-4.38802,47.92665],[-4.4235,47.96292],[-4.45357,47.98178],[-4.50995,48.00509],[-4.54054,48.01277],[-4.56475,47.99983],[-4.61715,48.01668],[-4.63296,48.02937],[-4.65236,48.02198],[-4.69949,48.02764],[-4.71634,48.06246],[-4.67377,48.06083],[-4.66593,48.07024],[-4.62173,48.06854],[-4.58013,48.08191],[-4.55362,48.07714],[-4.53251,48.08826],[-4.48767,48.08655],[-4.46669,48.09915],[-4.42938,48.09921],[-4.3744,48.11016],[-4.30699,48.08918],[-4.28559,48.10474],[-4.28372,48.1269],[-4.27172,48.13306],[-4.27308,48.15418],[-4.29584,48.16143],[-4.29206,48.17635],[-4.30311,48.19481],[-4.33203,48.20625],[-4.36742,48.20518],[-4.37641,48.21712],[-4.46295,48.23822],[-4.50165,48.23042],[-4.52056,48.19148],[-4.55413,48.16777],[-4.5524,48.20798],[-4.56402,48.23223],[-4.54451,48.24119],[-4.55627,48.2584],[-4.58365,48.25189],[-4.60643,48.2608],[-4.56661,48.28634],[-4.58052,48.31954],[-4.55317,48.33878],[-4.54532,48.32453],[-4.55269,48.29433],[-4.53504,48.28408],[-4.51791,48.29532],[-4.5026,48.28086],[-4.45505,48.29277],[-4.42378,48.29168],[-4.41213,48.27744],[-4.3845,48.27516],[-4.33801,48.28559],[-4.30803,48.29717],[-4.27167,48.29592],[-4.26187,48.27947],[-4.22309,48.2963],[-4.28123,48.31445],[-4.32863,48.31488],[-4.31613,48.33582],[-4.36722,48.34371],[-4.37526,48.3263],[-4.44225,48.32677],[-4.44389,48.34884],[-4.40294,48.39002],[-4.42495,48.3976],[-4.43528,48.38339],[-4.45811,48.38587],[-4.50703,48.37518],[-4.53802,48.35713],[-4.54967,48.36201],[-4.60872,48.33789],[-4.6281,48.33751],[-4.67843,48.35543],[-4.69483,48.35279],[-4.70756,48.33233],[-4.7723,48.32918],[-4.76993,48.3618],[-4.76091,48.37275],[-4.77445,48.38939],[-4.77369,48.40493],[-4.79491,48.41307],[-4.77831,48.44933],[-4.75905,48.4704],[-4.777,48.50312],[-4.75799,48.52093],[-4.7624,48.53091],[-4.73058,48.55635],[-4.70475,48.56898],[-4.6811,48.56732],[-4.62782,48.57892],[-4.60989,48.57582],[-4.59077,48.59403],[-4.56276,48.59818],[-4.55762,48.62347],[-4.51958,48.63461],[-4.50181,48.62119],[-4.4318,48.63523],[-4.41776,48.65471],[-4.39804,48.65562],[-4.35002,48.67652],[-4.31678,48.67199],[-4.27173,48.6495],[-4.22377,48.64836],[-4.2096,48.67045],[-4.18694,48.68646],[-4.10896,48.69443],[-4.05758,48.68926],[-4.05343,48.70329],[-4.03299,48.7127],[-4.00053,48.71163],[-3.98344,48.7263],[-3.96681,48.71963],[-3.97363,48.70389],[-3.96948,48.67542],[-3.94946,48.65287],[-3.90351,48.6644],[-3.88957,48.64166],[-3.84554,48.62696],[-3.85624,48.64905],[-3.84582,48.66164],[-3.85447,48.68637],[-3.82078,48.70135],[-3.78749,48.7018],[-3.7657,48.70889],[-3.73325,48.70742],[-3.70243,48.69039],[-3.65916,48.69489],[-3.6428,48.67212],[-3.65914,48.65921],[-3.63649,48.67069],[-3.58125,48.67002],[-3.58481,48.71714],[-3.55537,48.72751],[-3.55031,48.74816],[-3.58391,48.77096],[-3.57794,48.78832],[-3.53503,48.80272],[-3.5409,48.82316],[-3.52311,48.82985],[-3.46784,48.8233],[-3.4302,48.79725],[-3.39754,48.80075],[-3.38243,48.81593],[-3.35701,48.8197],[-3.32335,48.83729],[-3.26207,48.8354],[-3.24576,48.85708],[-3.21972,48.86647],[-3.20282,48.83451],[-3.16794,48.85315],[-3.12476,48.86472],[-3.09442,48.86765],[-3.08349,48.82726],[-3.05372,48.81525],[-3.01363,48.82213],[-3.00614,48.8003],[-3.04541,48.78782],[-3.01094,48.76664],[-2.9503,48.76363],[-2.92897,48.75378],[-2.9451,48.72081],[-2.92526,48.70771],[-2.89026,48.69783],[-2.88077,48.67424],[-2.8565,48.674],[-2.82694,48.65057],[-2.8158,48.60972],[-2.8196,48.59353],[-2.77974,48.5851],[-2.77268,48.57054],[-2.72022,48.55546],[-2.72098,48.53285],[-2.69844,48.50568],[-2.67567,48.51066],[-2.68156,48.53113],[-2.63029,48.52609],[-2.63127,48.53813],[-2.60556,48.55183],[-2.55973,48.58639],[-2.49522,48.60892],[-2.47288,48.62308],[-2.468,48.64958],[-2.43563,48.65218],[-2.41217,48.6415],[-2.36095,48.65556],[-2.31454,48.6741],[-2.29417,48.65998],[-2.31342,48.63324],[-2.33747,48.61973],[-2.3119,48.61149],[-2.29989,48.62406],[-2.2635,48.64365],[-2.2054,48.57889],[-2.17559,48.57641],[-2.15723,48.58836],[-2.1658,48.60424],[-2.12371,48.60441],[-2.14142,48.63151],[-2.11102,48.63937],[-2.07312,48.63985],[-2.0551,48.62731],[-2.03027,48.62304],[-2.03355,48.60945],[-2.01351,48.58752],[-2.00689,48.56611],[-1.97234,48.53464],[-1.94804,48.53881],[-1.96115,48.55028],[-1.99195,48.59411],[-2.00871,48.60763],[-2.02598,48.63444],[-2.02596,48.65153],[-1.99524,48.66014],[-1.96983,48.68632],[-1.93808,48.69446],[-1.90584,48.69048],[-1.8905,48.69894],[-1.84857,48.69471],[-1.83643,48.68122],[-1.86272,48.66728],[-1.87166,48.64741],[-1.84507,48.61637],[-1.77398,48.60347],[-1.66111,48.61074],[-1.57109,48.62645],[-1.54354,48.63121],[-1.51565,48.61825],[-1.47719,48.61874],[-1.44364,48.62753],[-1.3932,48.65052],[-1.48583,48.68639],[-1.50817,48.69117],[-1.53193,48.73102],[-1.56018,48.73547],[-1.57441,48.75185],[-1.56891,48.80265],[-1.57444,48.82168],[-1.60492,48.83789],[-1.58717,48.84646],[-1.57638,48.86623],[-1.56967,48.89902],[-1.55155,48.90833],[-1.54342,48.93103],[-1.56211,48.94102],[-1.56071,49.00148],[-1.59379,49.0225],[-1.60941,49.07928],[-1.60694,49.11003],[-1.59475,49.13193],[-1.60732,49.19665],[-1.58928,49.23343],[-1.617,49.23161],[-1.63169,49.21423],[-1.65416,49.24145],[-1.66503,49.26556],[-1.71117,49.3251],[-1.72428,49.32711],[-1.76472,49.36356],[-1.80704,49.37188],[-1.82366,49.40147],[-1.82677,49.45292],[-1.84461,49.47096],[-1.8526,49.51039],[-1.88193,49.51931],[-1.8857,49.54039],[-1.85793,49.55153],[-1.84103,49.57173],[-1.84514,49.61909],[-1.8603,49.65019],[-1.8957,49.66493],[-1.94618,49.67435],[-1.93644,49.69376],[-1.94728,49.70493],[-1.94225,49.72556],[-1.91652,49.72488],[-1.88291,49.70571],[-1.85873,49.71562],[-1.83953,49.71155],[-1.82286,49.69031],[-1.77459,49.68087],[-1.71781,49.67985],[-1.68675,49.67307],[-1.67242,49.65765],[-1.63285,49.66065],[-1.62468,49.64647],[-1.52024,49.65742],[-1.4858,49.66931],[-1.47108,49.69668],[-1.45574,49.69133],[-1.42116,49.7037],[-1.36856,49.70663],[-1.29985,49.69352],[-1.26793,49.69533],[-1.27101,49.67971],[-1.23918,49.6524],[-1.22906,49.60871],[-1.25429,49.61266],[-1.26627,49.59285],[-1.29623,49.58317],[-1.30917,49.55261],[-1.30636,49.53893],[-1.25271,49.4806],[-1.19256,49.43218],[-1.168,49.40803],[-1.16173,49.39175],[-1.17858,49.37846],[-1.16395,49.36666],[-1.11962,49.35557],[-1.07822,49.38849],[-1.03023,49.38958],[-0.98871,49.39741],[-0.93938,49.39504],[-0.87545,49.36957],[-0.82521,49.35754],[-0.72225,49.347],[-0.64794,49.34598],[-0.59874,49.33981],[-0.55325,49.3461],[-0.51531,49.34502],[-0.45196,49.3355],[-0.41485,49.33558],[-0.36104,49.32288],[-0.30258,49.29844],[-0.22569,49.28182],[-0.16966,49.28624],[-0.09558,49.29818],[-0.00051,49.32556],[0.07414,49.36519],[0.11039,49.39427],[0.12975,49.40299],[0.17578,49.41236],[0.21994,49.42676],[0.29722,49.42986],[0.33898,49.44093],[0.33932,49.44987],[0.27314,49.45341],[0.2568,49.44633],[0.2177,49.45296],[0.19246,49.45146],[0.12125,49.46319],[0.09027,49.48238],[0.08692,49.50143],[0.06955,49.5064],[0.07493,49.53633],[0.10674,49.5835],[0.13587,49.6186],[0.15453,49.64864],[0.16423,49.68646],[0.1916,49.70634],[0.2507,49.72314],[0.28326,49.73658],[0.32042,49.74145],[0.35492,49.75501],[0.36531,49.76575],[0.43343,49.78812],[0.52276,49.82453],[0.57294,49.84972],[0.64204,49.86419],[0.70613,49.87234],[0.71777,49.86977],[0.79097,49.87575],[0.83257,49.88961],[0.87466,49.89468],[0.92979,49.90673],[0.96319,49.91986],[1.02005,49.91611],[1.10614,49.93675],[1.20589,49.9735],[1.24646,49.99528],[1.33242,50.04712],[1.38155,50.06577],[1.45388,50.11033],[1.48278,50.17237],[1.51244,50.20171],[1.54843,50.21522],[1.5962,50.1855],[1.62741,50.19],[1.67335,50.17468],[1.6838,50.18303],[1.66267,50.2136],[1.6225,50.21515],[1.5936,50.24429],[1.59223,50.25646],[1.54931,50.26041],[1.53795,50.28267],[1.55094,50.35032],[1.57134,50.35845],[1.61297,50.36029],[1.64154,50.35215],[1.62523,50.37183],[1.57947,50.37922],[1.55566,50.39768],[1.56997,50.44448],[1.57742,50.51653],[1.58541,50.53735],[1.61929,50.53527],[1.58127,50.56277],[1.57661,50.57223],[1.57547,50.64377],[1.56071,50.69968],[1.59406,50.73491],[1.6044,50.76283],[1.6055,50.79303],[1.57795,50.85334],[1.58355,50.87182],[1.6421,50.87887],[1.66734,50.89227],[1.69254,50.91538],[1.72885,50.93789],[1.78072,50.95487],[1.83237,50.9631],[1.87116,50.97493],[1.88969,50.97231],[1.91578,50.98408],[2.04541,50.99832],[2.06771,51.00651],[2.1101,51.00515],[2.13873,51.02048],[2.19025,51.01804],[2.19182,51.03472],[2.21856,51.03222],[2.25902,51.04349],[2.34219,51.05731],[2.39523,51.05033],[2.42475,51.05563],[2.54633,51.0884],[2.5629,51.06461],[2.57598,51.01375],[2.57399,51.00352],[2.60803,50.98718],[2.63269,50.94601],[2.59001,50.9191],[2.60754,50.91241],[2.61033,50.86206],[2.63498,50.81276],[2.71819,50.81321],[2.73751,50.78267],[2.78195,50.75109],[2.78674,50.73382],[2.81328,50.71695],[2.84838,50.72292],[2.87017,50.70291],[2.89838,50.69424],[2.92233,50.70281],[2.93741,50.7421],[2.96966,50.74961],[3.02205,50.77211],[3.06138,50.7805],[3.08871,50.77337],[3.11092,50.79412],[3.152,50.78234],[3.19913,50.73473],[3.21178,50.71326],[3.24468,50.71304],[3.25839,50.70065],[3.26242,50.67849],[3.2411,50.65779],[3.2552,50.62258],[3.27029,50.61081],[3.28173,50.57733],[3.27596,50.55854],[3.28653,50.52758],[3.36267,50.5031],[3.37622,50.49108],[3.43225,50.50712],[3.47396,50.53356],[3.51941,50.52287],[3.49632,50.49868],[3.52232,50.49497],[3.56834,50.50098],[3.58534,50.49054],[3.60709,50.49728],[3.64365,50.46321],[3.66422,50.45317],[3.67373,50.38973],[3.65827,50.37134],[3.67368,50.33492],[3.71043,50.30317],[3.73161,50.31235],[3.73622,50.34326],[3.7474,50.35093],[3.85276,50.35159],[3.8898,50.32998],[3.909,50.32847],[3.9679,50.35037],[3.99391,50.34862],[4.02739,50.35749],[4.03761,50.34295],[4.12197,50.29831],[4.12435,50.27361],[4.20754,50.27297],[4.22185,50.25695],[4.18946,50.23688],[4.16012,50.20254],[4.14939,50.17479],[4.15407,50.16125],[4.12693,50.13501],[4.19704,50.13531],[4.1975,50.10918],[4.22754,50.07968],[4.21783,50.06081],[4.17391,50.0456],[4.16222,50.04898],[4.13638,50.02046],[4.1577,49.98825],[4.1409,49.97876],[4.1724,49.97708],[4.19711,49.96772],[4.19594,49.95569],[4.23316,49.95775],[4.3081,49.96952],[4.34971,49.95218],[4.37895,49.95307],[4.44694,49.9375],[4.48161,49.94785],[4.51041,49.94668],[4.54054,49.96797],[4.5737,49.9803],[4.67466,49.99663],[4.69927,50.05379],[4.68275,50.06879],[4.70208,50.09553],[4.75135,50.11174],[4.76216,50.1364],[4.82429,50.16073],[4.83199,50.15395],[4.87957,50.15203],[4.89489,50.1346],[4.87077,50.12426],[4.86853,50.09763],[4.85124,50.10136],[4.82926,50.04803],[4.84039,50.03759],[4.817,50.01564],[4.81894,49.99514],[4.79011,49.97002],[4.79092,49.9584],[4.85019,49.94647],[4.85813,49.9329],[4.88925,49.90973],[4.85176,49.86102],[4.86758,49.84008],[4.86709,49.8142],[4.85538,49.79237],[4.93093,49.78685],[4.95613,49.80122],[4.99884,49.79931],[5.00893,49.78193],[5.06318,49.76193],[5.09017,49.76506],[5.11507,49.74144],[5.12566,49.7145],[5.16585,49.70714],[5.16621,49.69292],[5.20882,49.69457],[5.2436,49.6857],[5.26727,49.69652],[5.332,49.65478],[5.30853,49.6359],[5.31174,49.61355],[5.34299,49.62674],[5.39354,49.61709],[5.43099,49.59278],[5.44197,49.55082],[5.46507,49.53887],[5.44757,49.51737],[5.47091,49.49721],[5.54118,49.51526],[5.55605,49.52925],[5.59345,49.52191],[5.61593,49.52713],[5.6368,49.54505],[5.66322,49.55273],[5.70126,49.53952],[5.73252,49.54446],[5.77441,49.56298],[5.79393,49.55124],[5.83696,49.54247],[5.83623,49.51985],[5.86909,49.49878],[5.8934,49.49691],[5.93994,49.50097],[5.97178,49.49132],[5.98254,49.45106],[6.02765,49.45554],[6.05562,49.46536],[6.07671,49.46366],[6.12347,49.47344],[6.15525,49.50381],[6.25641,49.51002],[6.2791,49.50336],[6.29657,49.48011],[6.31249,49.48032],[6.36439,49.45949],[6.40762,49.46752],[6.41909,49.47494],[6.47008,49.46276],[6.55436,49.41838],[6.54053,49.40115],[6.56327,49.38829],[6.58707,49.38494],[6.56845,49.34492],[6.59558,49.33027],[6.58888,49.32209],[6.61755,49.30217],[6.63858,49.29553],[6.66033,49.26097],[6.68462,49.24232],[6.69481,49.21591],[6.71966,49.22138],[6.7315,49.20609],[6.71136,49.18854],[6.73851,49.16366],[6.78456,49.16809],[6.83454,49.15147],[6.86094,49.17872],[6.85154,49.20048],[6.83538,49.21132],[6.85745,49.22228],[6.88522,49.21105],[6.93543,49.22216],[6.95929,49.203],[6.97463,49.20981],[6.99881,49.19428],[7.03432,49.18968],[7.02765,49.17008],[7.04615,49.13857],[7.0543,49.11263],[7.10278,49.1405],[7.15673,49.12131],[7.18394,49.13073],[7.20663,49.12348],[7.2453,49.12981],[7.2826,49.11693],[7.29865,49.11746],[7.32984,49.14494],[7.36285,49.14522],[7.36609,49.17247],[7.44506,49.18431],[7.45523,49.16633],[7.494,49.16964],[7.49216,49.14186],[7.51545,49.12117],[7.52898,49.09721],[7.56901,49.07979],[7.59998,49.08333],[7.63107,49.07019],[7.63529,49.05416],[7.67449,49.04504],[7.70732,49.05406],[7.73223,49.04436],[7.76943,49.04774],[7.79459,49.06579],[7.86879,49.03416],[7.89162,49.0476],[7.9167,49.04097],[7.93463,49.05781],[7.96305,49.04293],[7.98006,49.02612],[7.99671,49.02835],[8.04922,49.01418],[8.09138,48.98926],[8.1398,48.97845],[8.22274,48.97597],[8.23284,48.96698],[8.1958,48.95621],[8.13914,48.89289],[8.12458,48.87069],[8.09632,48.81038],[8.05894,48.78881],[8.02913,48.78648],[8.02283,48.76836],[8.00495,48.75878],[7.96972,48.75544],[7.96314,48.72135],[7.89089,48.6631],[7.83982,48.64137],[7.82871,48.61771],[7.80417,48.59233],[7.80024,48.57869],[7.80704,48.5211],[7.7947,48.50209],[7.7682,48.48966],[7.76489,48.45669],[7.73598,48.40416],[7.732,48.3754],[7.74503,48.33567],[7.73324,48.3178],[7.70315,48.30881],[7.6678,48.22391],[7.64599,48.20894],[7.62842,48.18234],[7.60115,48.15838],[7.59707,48.13315],[7.57731,48.12037],[7.57996,48.10602],[7.56923,48.0814],[7.57162,48.03038],[7.60544,48.00376],[7.62209,47.97227],[7.58329,47.93112],[7.58352,47.90164],[7.5567,47.87994],[7.56355,47.85213],[7.53126,47.78676],[7.53224,47.7681],[7.54808,47.73959],[7.54347,47.72195],[7.51375,47.70282],[7.52235,47.66232],[7.56647,47.6329],[7.59217,47.59536],[7.58471,47.57726],[7.50611,47.54434],[7.52525,47.51986],[7.50733,47.51521],[7.50675,47.49563],[7.48686,47.48173],[7.43456,47.49793],[7.42269,47.48439],[7.45014,47.47529],[7.42029,47.44542],[7.38095,47.43186],[7.33756,47.44091],[7.28154,47.43422],[7.2463,47.4222],[7.23281,47.43881],[7.20668,47.43482],[7.17082,47.44435],[7.18658,47.49123],[7.15895,47.49076],[7.13035,47.50303]],[[1.96006,42.47045],[1.9598,42.45326],[1.98134,42.44753],[2.01269,42.44834],[1.98653,42.47576],[1.96006,42.47045]],[[5.01445,43.55555],[5.01546,43.52972],[4.99856,43.4981],[5.00464,43.47014],[5.03798,43.47064],[5.05188,43.46356],[5.07039,43.40021],[5.11071,43.40413],[5.13727,43.40019],[5.16023,43.41101],[5.19126,43.4349],[5.22613,43.45257],[5.22256,43.48347],[5.20279,43.49118],[5.14532,43.45857],[5.10269,43.52604],[5.06433,43.52783],[5.04644,43.52214],[5.03304,43.54506],[5.01445,43.55555]]],[[[-2.30479,46.70942],[-2.33559,46.6881],[-2.36541,46.69515],[-2.39289,46.71147],[-2.39899,46.72611],[-2.37152,46.73243],[-2.31838,46.71902],[-2.30479,46.70942]]],[[[-2.19807,46.95117],[-2.22316,46.96527],[-2.26438,46.96088],[-2.3011,46.98904],[-2.29251,47.01256],[-2.27652,47.02888],[-2.25069,47.0273],[-2.21885,47.00847],[-2.22626,46.97619],[-2.15718,46.95004],[-2.14744,46.9342],[-2.1485,46.91297],[-2.16796,46.90846],[-2.17565,46.9293],[-2.19807,46.95117]]],[[[-5.1026,48.43612],[-5.1036,48.47233],[-5.06576,48.48139],[-5.04035,48.46512],[-5.0631,48.44905],[-5.1026,48.43612]]],[[[-3.42179,47.62],[-3.44067,47.62745],[-3.46191,47.62035],[-3.50764,47.6406],[-3.49694,47.65381],[-3.42948,47.6423],[-3.42179,47.62]]],[[[-3.19405,47.36589],[-3.15586,47.36108],[-3.13964,47.32984],[-3.09312,47.31513],[-3.05824,47.31172],[-3.07523,47.28766],[-3.0952,47.28316],[-3.16012,47.29226],[-3.16764,47.30159],[-3.19617,47.29373],[-3.22102,47.29482],[-3.24909,47.31612],[-3.23968,47.32311],[-3.2605,47.35273],[-3.26098,47.372],[-3.21961,47.3794],[-3.19405,47.36589]]],[[[-1.4809,46.21003],[-1.4528,46.22858],[-1.42483,46.23028],[-1.42923,46.20586],[-1.4042,46.20313],[-1.36389,46.20747],[-1.32135,46.18719],[-1.29107,46.18623],[-1.27424,46.16016],[-1.27616,46.14727],[-1.30477,46.14288],[-1.35496,46.15589],[-1.39153,46.17716],[-1.4616,46.20212],[-1.50592,46.19409],[-1.53238,46.20228],[-1.56141,46.23718],[-1.51278,46.25813],[-1.4894,46.25334],[-1.47455,46.23326],[-1.51271,46.22232],[-1.4809,46.21003]]],[[[-1.25027,45.84597],[-1.26615,45.87817],[-1.29335,45.89993],[-1.35095,45.92504],[-1.38876,45.9573],[-1.39578,45.97683],[-1.38709,45.99716],[-1.41343,46.04686],[-1.37232,46.03954],[-1.37208,46.03215],[-1.30662,45.9911],[-1.24792,45.99042],[-1.23603,45.98152],[-1.24208,45.95746],[-1.22979,45.94426],[-1.23377,45.92706],[-1.22358,45.91311],[-1.18842,45.88675],[-1.20771,45.85034],[-1.19562,45.8297],[-1.23185,45.80177],[-1.24566,45.82136],[-1.25027,45.84597]]],[[[6.4348,43.01554],[6.4552,43.02681],[6.47022,43.04517],[6.4896,43.04265],[6.46984,43.01637],[6.4348,43.01554]]],[[[6.3971,42.9928],[6.38267,43.0123],[6.42066,43.01371],[6.3971,42.9928]]],[[[6.24407,43.02004],[6.25046,42.99941],[6.20867,42.98338],[6.16409,43.00149],[6.17821,43.00838],[6.20168,43.00083],[6.24407,43.02004]]],[[[9.40227,41.8587],[9.40627,41.82236],[9.39413,41.79895],[9.40804,41.76596],[9.39982,41.6928],[9.37231,41.67883],[9.3868,41.66013],[9.37005,41.63651],[9.35474,41.64071],[9.33674,41.62154],[9.28784,41.60915],[9.29568,41.58332],[9.31835,41.60474],[9.34254,41.5942],[9.36504,41.59644],[9.3409,41.55925],[9.30264,41.54562],[9.28392,41.52045],[9.27594,41.49644],[9.28565,41.48146],[9.25611,41.45545],[9.22395,41.44249],[9.22638,41.41696],[9.25023,41.40846],[9.21797,41.36823],[9.17984,41.36705],[9.16724,41.38559],[9.14897,41.3852],[9.12334,41.39749],[9.09235,41.39867],[9.10435,41.42551],[9.09727,41.44377],[9.07431,41.44292],[9.03968,41.46863],[9.02272,41.46377],[8.99285,41.4854],[8.95946,41.49214],[8.92197,41.49333],[8.91475,41.50721],[8.88461,41.50507],[8.87781,41.52379],[8.85256,41.53341],[8.8397,41.54603],[8.82073,41.54571],[8.80052,41.57188],[8.77587,41.59168],[8.7897,41.60574],[8.79355,41.62955],[8.82178,41.63009],[8.85072,41.64641],[8.8695,41.64609],[8.88091,41.6681],[8.91578,41.68157],[8.91451,41.68973],[8.84128,41.69755],[8.81272,41.71413],[8.77346,41.71203],[8.784,41.73522],[8.77245,41.74151],[8.72154,41.72416],[8.68604,41.74805],[8.71314,41.76083],[8.73028,41.77682],[8.70925,41.79941],[8.74054,41.80061],[8.77098,41.81112],[8.78439,41.83041],[8.79028,41.86642],[8.77927,41.88361],[8.8025,41.89037],[8.78033,41.92455],[8.74012,41.9208],[8.71747,41.90772],[8.67125,41.90479],[8.64145,41.9099],[8.61343,41.90126],[8.62049,41.92638],[8.59771,41.95324],[8.61484,41.97133],[8.64606,41.96813],[8.66577,41.97858],[8.65642,42.00935],[8.69033,42.0276],[8.7021,42.02667],[8.74133,42.04091],[8.73916,42.0627],[8.71986,42.06351],[8.71026,42.09582],[8.68332,42.10768],[8.65834,42.10633],[8.64701,42.12114],[8.62381,42.12311],[8.57747,42.15656],[8.59017,42.16389],[8.57822,42.18855],[8.58139,42.20594],[8.561,42.23688],[8.61572,42.25394],[8.68911,42.26352],[8.69012,42.27821],[8.65998,42.30242],[8.63755,42.30185],[8.6249,42.31216],[8.62815,42.3387],[8.61487,42.34959],[8.59038,42.35236],[8.56205,42.33282],[8.55179,42.34738],[8.57341,42.38141],[8.60884,42.38638],[8.60842,42.41683],[8.62344,42.42102],[8.65524,42.41573],[8.6748,42.47625],[8.66455,42.49299],[8.6655,42.51363],[8.69684,42.52558],[8.71045,42.5237],[8.72052,42.55565],[8.75642,42.57066],[8.76044,42.55857],[8.78707,42.55803],[8.80409,42.56986],[8.80893,42.59906],[8.87504,42.61317],[8.88153,42.62935],[8.90242,42.62714],[8.91813,42.63691],[8.94178,42.6341],[9.01038,42.64035],[9.06182,42.66509],[9.0538,42.67996],[9.08576,42.71461],[9.12456,42.73164],[9.16815,42.73638],[9.19806,42.72498],[9.22066,42.73561],[9.29332,42.67432],[9.3226,42.6981],[9.32247,42.71681],[9.34514,42.73666],[9.33752,42.76503],[9.3402,42.8006],[9.31162,42.82973],[9.33197,42.87027],[9.32222,42.89963],[9.34771,42.91306],[9.35888,42.94493],[9.34087,42.99446],[9.35904,43.00672],[9.41367,43.00653],[9.46355,42.9864],[9.45188,42.96436],[9.46613,42.94095],[9.46904,42.90509],[9.48223,42.86452],[9.49109,42.79497],[9.47208,42.77053],[9.44619,42.67358],[9.47488,42.62483],[9.51483,42.58473],[9.5273,42.56611],[9.53474,42.52301],[9.52962,42.48944],[9.54135,42.45593],[9.5434,42.42849],[9.53244,42.38378],[9.53766,42.3436],[9.55972,42.28137],[9.55257,42.23524],[9.55897,42.19644],[9.5566,42.14215],[9.54998,42.10416],[9.53022,42.08621],[9.46696,42.01274],[9.44154,41.98975],[9.41378,41.9557],[9.41595,41.92796],[9.39702,41.87462],[9.40227,41.8587]]]];
+
+/* ===================================================================================
+   CONSTRUCTION DU SVG DE LA CARTE
+   =================================================================================== */
+const svgNS = "http://www.w3.org/2000/svg";      // espace de noms requis pour créer des éléments SVG en JS
+const mapSvg = document.getElementById('mapSvg'); // référence vers la balise <svg> de la carte
+
+// Petite fonction utilitaire : crée un élément SVG "tag" et lui applique les attributs donnés
+function el(tag, attrs){
+  const e = document.createElementNS(svgNS, tag);
+  for(const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+
+// --- Fond de carte (rectangle uni couleur encre, sous le contour de la France) ---
+mapSvg.appendChild(el('rect', {x:0,y:0,width:VBW,height:VBH, fill:'#141d33'}));
+
+// --- Graticule : lignes de longitude/latitude pointillées, façon carte marine ancienne ---
+const graticule = el('g', {opacity:'0.35'}); // groupe SVG semi-transparent contenant toutes les lignes
+for(let lon=Math.ceil(lonMin); lon<=Math.floor(lonMax); lon++){
+  // pour chaque degré de longitude entier, on trace une ligne verticale (méridien)
+  const p1 = project(lon, latMin), p2 = project(lon, latMax);
+  graticule.appendChild(el('line', {x1:p1.x,y1:p1.y,x2:p2.x,y2:p2.y,stroke:'#cdb98a','stroke-width':0.5,'stroke-dasharray':'2,4'}));
+}
+for(let lat=Math.ceil(latMin); lat<=Math.floor(latMax); lat++){
+  // pour chaque degré de latitude entier, on trace une ligne horizontale (parallèle)
+  const p1 = project(lonMin, lat), p2 = project(lonMax, lat);
+  graticule.appendChild(el('line', {x1:p1.x,y1:p1.y,x2:p2.x,y2:p2.y,stroke:'#cdb98a','stroke-width':0.5,'stroke-dasharray':'2,4'}));
+}
+mapSvg.appendChild(graticule); // on ajoute le groupe de lignes au SVG (sous le contour, dessiné juste après)
+
+// --- Construction du chemin SVG ("d") représentant le contour réel de la France ---
+// On parcourt chaque polygone, puis chaque anneau de ce polygone, et on transforme
+// chaque point géographique en coordonnées écran via project(). "M" démarre un anneau,
+// les points suivants sont reliés par des lignes, et "Z" referme l'anneau.
+let franceD = '';
+FRANCE_OUTLINE.forEach(polygon => {
+  polygon.forEach(ring => {
+    ring.forEach(([lon,lat], i) => {
+      const p = project(lon, lat);
+      franceD += (i===0 ? 'M' : 'L') + p.x.toFixed(1) + ',' + p.y.toFixed(1) + ' ';
+    });
+    franceD += 'Z '; // referme l'anneau courant
+  });
+});
+// La règle "evenodd" permet d'afficher correctement les trous (ex. l'enclave d'Andorre)
+// sans qu'il soit nécessaire de préciser manuellement quel anneau est un trou.
+mapSvg.appendChild(el('path', {d:franceD, fill:'#f1e7cf', stroke:'#c9a227', 'stroke-width':1.4, 'fill-rule':'evenodd', id:'franceShape'}));
+
+// --- Couche de clic invisible : un rectangle transparent qui capte tous les clics sur la carte ---
+const clickLayer = el('rect', {x:0,y:0,width:VBW,height:VBH, fill:'transparent', id:'clickLayer'});
+mapSvg.appendChild(clickLayer);
+
+// --- Groupe qui contiendra les marqueurs (clic du joueur, position réelle, ligne entre les deux) ---
+const markerLayer = el('g', {id:'markerLayer'});
+mapSvg.appendChild(markerLayer);
+
+/* ===================================================================================
+   LOGIQUE DU JEU
+   =================================================================================== */
+let currentCity = null;      // ville actuellement à retrouver : [nom, lat, lon]
+let awaitingClick = true;    // true tant que le joueur n'a pas encore cliqué pour cette manche
+let rounds = 0, totalScore = 0, bestScore = null; // statistiques cumulées de la partie
+const history = [];          // tableau des manches jouées (pour le "journal de bord")
+
+// Tire une ville au hasard dans la liste des villes disponibles
+function pickCity(){
+  const idx = Math.floor(Math.random()*CITY_LIST.length);
+  return CITY_LIST[idx];
+}
+
+// Calcule la distance en kilomètres entre deux points (lat,lon) sur la sphère terrestre
+// (formule de Haversine, qui tient compte de la courbure de la Terre)
+function haversine(lat1,lon1,lat2,lon2){
+  const R = 6371; // rayon moyen de la Terre en kilomètres
+  const toRad = d => d*Math.PI/180; // convertit des degrés en radians
+  const dLat = toRad(lat2-lat1), dLon = toRad(lon2-lon1);
+  const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(a));
+}
+
+// Transforme une distance (en km) en score sur 20, selon le barème demandé :
+// 20/20 si la distance est ≤ 10 km, 0/20 si elle est ≥ 500 km,
+// et une interpolation linéaire (proportionnelle) entre les deux.
+function computeScore(d){
+  if(d<=10) return 20;
+  if(d>=500) return 0;
+  return Math.round(20 * (500-d)/(500-10));
+}
+
+// Démarre une nouvelle manche : tire une nouvelle ville, réinitialise l'affichage
+function newRound(){
+  currentCity = pickCity();
+  awaitingClick = true;
+  document.getElementById('targetCity').textContent = currentCity[0];
+  document.getElementById('instruction').textContent = "Cliquez à l'endroit de la carte où vous pensez que se trouve cette ville.";
+  document.getElementById('resultCard').style.display = 'none'; // on cache le résultat de la manche précédente
+  markerLayer.innerHTML = ''; // on efface les marqueurs de la manche précédente
+}
+
+// Dessine la jauge en arc de cercle (façon cadran d'instrument) représentant le score /20
+function drawGauge(score){
+  const g = document.getElementById('gaugeSvg');
+  g.innerHTML = ''; // on repart d'une jauge vide à chaque manche
+  const cx=90, cy=90, r=70; // centre et rayon de l'arc
+  // arc de fond (gris-bleu), toujours affiché en entier de -180° à 0°
+  g.appendChild(el('path',{d:describeArc(cx,cy,r,-180,0), fill:'none', stroke:'#3a4770','stroke-width':10,'stroke-linecap':'round'}));
+  const angle = -180 + (score/20)*180; // angle correspondant au score (proportionnel sur le demi-cercle)
+  // couleur de l'arc actif selon la tranche de score
+  const color = score>=14 ? '#5c8a63' : (score>=7 ? '#c9a227' : '#a6321f');
+  g.appendChild(el('path',{d:describeArc(cx,cy,r,-180,angle), fill:'none', stroke:color,'stroke-width':10,'stroke-linecap':'round'}));
+  // aiguille pointant vers l'angle du score
+  const rad = angle*Math.PI/180;
+  const nx = cx + (r-4)*Math.cos(rad), ny = cy + (r-4)*Math.sin(rad);
+  g.appendChild(el('line',{x1:cx,y1:cy,x2:nx,y2:ny, stroke:'#efe6d3','stroke-width':2}));
+  g.appendChild(el('circle',{cx:cx,cy:cy,r:4, fill:'#efe6d3'})); // petit rond au centre de l'aiguille
+}
+// Construit la chaîne "d" d'un arc de cercle SVG entre deux angles (en degrés)
+function describeArc(cx,cy,r,startAngle,endAngle){
+  const s = polar(cx,cy,r,startAngle), e = polar(cx,cy,r,endAngle);
+  const largeArc = endAngle-startAngle <= 180 ? 0 : 1; // indique si l'arc dépasse 180°
+  return `M ${s.x} ${s.y} A ${r} ${r} 0 ${largeArc} 1 ${e.x} ${e.y}`;
+}
+// Convertit un angle (en degrés) et un rayon en coordonnées cartésiennes (x,y) autour d'un centre
+function polar(cx,cy,r,angleDeg){
+  const a = angleDeg*Math.PI/180;
+  return { x: cx + r*Math.cos(a), y: cy + r*Math.sin(a) };
+}
+
+// Gère le clic du joueur sur la carte : calcule la distance, le score, et met à jour l'affichage
+function handleClick(evt){
+  if(!awaitingClick) return; // ignore les clics une fois la manche déjà validée
+
+  // Convertit la position du clic (en pixels écran) en coordonnées internes au SVG (viewBox),
+  // ce qui est nécessaire car le SVG peut être affiché plus petit ou plus grand que son viewBox.
+  const pt = mapSvg.createSVGPoint();
+  pt.x = evt.clientX; pt.y = evt.clientY;
+  const ctm = mapSvg.getScreenCTM().inverse();
+  const loc = pt.matrixTransform(ctm);
+
+  const guess = unproject(loc.x, loc.y);           // position cliquée, convertie en (lat, lon)
+  const [name, lat, lon] = currentCity;             // position réelle de la ville à trouver
+  const dist = haversine(guess.lat, guess.lon, lat, lon); // distance réelle entre le clic et la ville
+  const score = computeScore(dist);                 // score correspondant à cette distance
+
+  awaitingClick = false; // la manche est terminée, on n'accepte plus de clic
+  rounds++; totalScore += score;
+  if(bestScore===null || score>bestScore) bestScore = score;
+  history.unshift({name, dist, score}); // on ajoute la manche en tête de l'historique
+
+  // --- Dessin des marqueurs sur la carte ---
+  const guessPt = project(guess.lon, guess.lat); // position du clic, en pixels
+  const realPt = project(lon, lat);              // position réelle de la ville, en pixels
+  // ligne pointillée reliant le clic à la position réelle
+  markerLayer.appendChild(el('line',{x1:guessPt.x,y1:guessPt.y,x2:realPt.x,y2:realPt.y, stroke:'#a6321f','stroke-width':1.5,'stroke-dasharray':'4,3'}));
+  // petit rond clair = position cliquée par le joueur
+  markerLayer.appendChild(el('circle',{cx:guessPt.x,cy:guessPt.y,r:6, fill:'#efe6d3', stroke:'#141d33','stroke-width':1.5}));
+  // petit rond rouge = position réelle de la ville
+  markerLayer.appendChild(el('circle',{cx:realPt.x,cy:realPt.y,r:6, fill:'#a6321f', stroke:'#141d33','stroke-width':1.5}));
+  // étiquette texte avec le nom de la ville, à côté du marqueur rouge
+  const label = el('text',{x:realPt.x+9, y:realPt.y-9, 'font-family':'IBM Plex Mono, monospace', 'font-size':'11', fill:'#efe6d3'});
+  label.textContent = name;
+  markerLayer.appendChild(label);
+
+  // --- Mise à jour du panneau "Résultat" ---
+  document.getElementById('instruction').textContent = 'Manche terminée — voir le résultat ci-dessous.';
+  document.getElementById('resultCard').style.display = 'block';
+  document.getElementById('scoreBig').textContent = score;
+  // couleur du score : vert si bon, laiton si moyen, rouge si mauvais
+  document.getElementById('scoreBig').style.color = score>=14 ? '#5c8a63' : (score>=7 ? '#c9a227' : '#a6321f');
+  document.getElementById('resultDistance').textContent = dist.toFixed(1) + ' km';
+  document.getElementById('resultCity').textContent = name;
+  drawGauge(score);   // met à jour la jauge visuelle
+  renderHistory();     // met à jour le journal de bord
+  renderStats();        // met à jour les statistiques globales de l'en-tête
+}
+
+// Met à jour les 3 statistiques affichées dans l'en-tête (manches, moyenne, meilleur score)
+function renderStats(){
+  document.getElementById('statRounds').textContent = rounds;
+  document.getElementById('statAvg').textContent = rounds ? (totalScore/rounds).toFixed(1) : '—';
+  document.getElementById('statBest').textContent = bestScore===null ? '—' : bestScore;
+}
+
+// Reconstruit la liste du "journal de bord" à partir du tableau history
+function renderHistory(){
+  const box = document.getElementById('history');
+  if(history.length===0){
+    box.innerHTML = '<p class="empty-state">Vos parties apparaîtront ici.</p>';
+    return;
+  }
+  box.innerHTML = ''; // on vide la liste avant de la reconstruire
+  // on n'affiche que les 20 dernières manches pour ne pas surcharger l'affichage
+  history.slice(0,20).forEach(h => {
+    const row = document.createElement('div');
+    row.className = 'history-row';
+    row.innerHTML = `<span class="hcity">${h.name} · ${h.dist.toFixed(0)} km</span><span class="hscore">${h.score}/20</span>`;
+    box.appendChild(row);
+  });
+}
+
+/* ===================================================================================
+   BRANCHEMENT DES ÉVÉNEMENTS ET DÉMARRAGE DU JEU
+   =================================================================================== */
+clickLayer.addEventListener('click', handleClick);      // un clic sur la carte déclenche l'évaluation de la manche
+document.getElementById('nextBtn').addEventListener('click', newRound); // bouton "Ville suivante"
+document.getElementById('resetBtn').addEventListener('click', () => {
+  // Réinitialise entièrement la partie (statistiques et historique remis à zéro)
+  rounds = 0; totalScore = 0; bestScore = null; history.length = 0;
+  renderStats(); renderHistory(); newRound();
+});
+
+newRound();    // lance la toute première manche au chargement de la page
+renderStats(); // affiche les statistiques initiales (0 manche, etc.)
+</script>
+</body>
+</html>
